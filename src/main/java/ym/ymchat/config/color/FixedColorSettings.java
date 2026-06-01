@@ -27,8 +27,8 @@ public record FixedColorSettings(
         return new FixedColorSettings(
             true,
             List.of(
-                new ColorPreset("pink", "&#FF99CCPink", "ymchat.color.rgb.pink", "#FF55FF"),
-                new ColorPreset("sky", "&#33CCFFSky", "ymchat.color.rgb.sky", "#55CCFF")
+                new ColorPreset("pink", "&#FF99CCPink", "ymchat.color.pink", "#FF55FF"),
+                new ColorPreset("sky", "&#33CCFFSky", "ymchat.color.sky", "#55CCFF")
             )
         );
     }
@@ -37,8 +37,8 @@ public record FixedColorSettings(
         return new FixedColorSettings(
             true,
             List.of(
-                new ColorPreset("pink", "&#FF99CCPink", "ymchat.namecolor.rgb.pink", "#FF55FF"),
-                new ColorPreset("sky", "&#33CCFFSky", "ymchat.namecolor.rgb.sky", "#55CCFF")
+                new ColorPreset("pink", "&#FF99CCPink", "ymchat.namecolor.pink", "#FF55FF"),
+                new ColorPreset("sky", "&#33CCFFSky", "ymchat.namecolor.sky", "#55CCFF")
             )
         );
     }

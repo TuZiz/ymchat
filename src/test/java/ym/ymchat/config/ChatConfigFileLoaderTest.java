@@ -2,6 +2,7 @@ package ym.ymchat.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -41,10 +42,12 @@ class ChatConfigFileLoaderTest {
         assertEquals("megaphones.yml", loaded.getString("Megaphone.Data-File"));
         assertEquals(1, loaded.getInt("Megaphone.Modes.Chat.Cost"));
         assertEquals("default", loadedConfig.formats().getFirst().id());
+        assertNotNull(loadedConfig.findChannel("cross-server"));
+        assertTrue(loadedConfig.findChannel("cross-server").crossServer());
         assertTrue(loadedConfig.privateMessageSettings().enabled());
         assertTrue(loadedConfig.itemShowcaseSettings().enabled());
-        assertEquals("ymchat.color.rgb.pink", loadedConfig.colorChatSettings().fixedSettings().findRgbColor("pink").permission());
-        assertEquals("ymchat.namecolor.rgb.pink", loadedConfig.nameColorSettings().findRgbColor("pink").permission());
+        assertEquals("ymchat.color.pink", loadedConfig.colorChatSettings().fixedSettings().findRgbColor("pink").permission());
+        assertEquals("ymchat.namecolor.pink", loadedConfig.nameColorSettings().findRgbColor("pink").permission());
         assertEquals(1, loadedConfig.megaphoneSettings().mode(ym.ymchat.config.megaphone.MegaphoneMode.CHAT).cost());
         assertTrue(warnings.isEmpty(), warnings::toString);
     }
@@ -221,6 +224,49 @@ class ChatConfigFileLoaderTest {
         assertEquals("custom-horns.yml", loadedConfig.megaphoneSettings().dataFile());
         assertEquals(9, loadedConfig.megaphoneSettings().mode(ym.ymchat.config.megaphone.MegaphoneMode.CHAT).cost());
         assertTrue(warnings.isEmpty(), warnings::toString);
+    }
+
+    @Test
+    void mergesLowercaseCrossServerChannelFlagBesideCrossServerSection() throws Exception {
+        YamlConfiguration root = yaml("""
+            Options:
+              Language: en_us
+            """);
+        Path channels = tempDir.resolve("channels");
+        Files.createDirectories(channels);
+        Files.writeString(channels.resolve("cross-server.yml"), """
+            id: cross-server
+            display: '&8[&bCross&8] '
+            target: ALL
+            format: custom-cross
+            cross-server: true
+            aliases: ['cf', 'cross']
+            Cross-Server:
+              Enabled: true
+              Server-Id: 'survival-1'
+              Server-Name: 'Survival One'
+              Database:
+                Host: '127.0.0.1'
+                Database: 'ymchat'
+                Username: 'postgres'
+                Table: 'ymchat_cross_messages'
+            """, StandardCharsets.UTF_8);
+
+        FileConfiguration merged = new ChatConfigFileLoader(tempDir.toFile(), this::resource, warnings -> { }).load(root);
+        Map<?, ?> mergedChannel = merged.getMapList("Channels.List").stream()
+            .filter(channel -> "cross-server".equals(channel.get("id")))
+            .findFirst()
+            .orElseThrow();
+        ChatPluginConfig loaded = new ChatConfigLoader().load(merged);
+        var crossServer = loaded.findChannel("cross-server");
+
+        assertEquals(true, mergedChannel.get("cross-server"));
+        assertEquals("custom-cross", mergedChannel.get("format"));
+        assertEquals(true, merged.getBoolean("Cross-Server.Enabled"));
+        assertEquals("survival-1", merged.getString("Cross-Server.Server-Id"));
+        assertNotNull(crossServer);
+        assertTrue(crossServer.crossServer());
+        assertEquals("custom-cross", crossServer.format());
     }
 
     @Test

@@ -92,7 +92,7 @@ class ChatConfigLoaderTest {
         config.set("Color-Chat.Fixed.rgb-colors", List.of(java.util.Map.of(
             "id", "pink",
             "display", "lang:color-chat.rgb.pink.display",
-            "permission", "ymchat.color.rgb.pink",
+            "permission", "ymchat.color.pink",
             "value", "#FF55FF"
         )));
 
@@ -255,14 +255,14 @@ class ChatConfigLoaderTest {
         config.set("Name-Color.Fixed.rgb-colors", List.of(java.util.Map.of(
             "id", "mint",
             "display", "&#55FFAAName Mint",
-            "permission", "ymchat.namecolor.rgb.mint",
+            "permission", "ymchat.namecolor.mint",
             "value", "#55FFAA"
         )));
 
         ChatPluginConfig loaded = new ChatConfigLoader().load(config);
 
         assertEquals(true, loaded.nameColorSettings().enabled());
-        assertEquals("ymchat.namecolor.rgb.mint", loaded.nameColorSettings().findRgbColor("mint").permission());
+        assertEquals("ymchat.namecolor.mint", loaded.nameColorSettings().findRgbColor("mint").permission());
         assertEquals("#55FFAA", loaded.nameColorSettings().findRgbColor("mint").value());
     }
 
@@ -273,16 +273,25 @@ class ChatConfigLoaderTest {
             "id", "mint",
             "display", "&#55FFAAMint",
             "value", "#55FFAA",
-            "chat-permission", "ymchat.color.rgb.mint",
-            "name-permission", "ymchat.namecolor.rgb.mint"
+            "gradient", java.util.Map.of("colors", List.of("#55FFAA", "#33CCFF", "&d")),
+            "chat-permission", "ymchat.color.mint",
+            "name-permission", "ymchat.namecolor.mint"
         )));
 
         ChatPluginConfig loaded = new ChatConfigLoader().load(config);
 
         assertEquals("#55FFAA", loaded.colorChatSettings().fixedSettings().findRgbColor("mint").value());
         assertEquals("#55FFAA", loaded.nameColorSettings().findRgbColor("mint").value());
-        assertEquals("ymchat.color.rgb.mint", loaded.colorChatSettings().fixedSettings().findRgbColor("mint").permission());
-        assertEquals("ymchat.namecolor.rgb.mint", loaded.nameColorSettings().findRgbColor("mint").permission());
+        assertEquals("ymchat.color.mint", loaded.colorChatSettings().fixedSettings().findRgbColor("mint").permission());
+        assertEquals("ymchat.namecolor.mint", loaded.nameColorSettings().findRgbColor("mint").permission());
+        assertEquals(
+            List.of("#55FFAA", "#33CCFF", "&d"),
+            loaded.colorChatSettings().fixedSettings().findRgbColor("mint").gradientColors()
+        );
+        assertEquals(
+            List.of("#55FFAA", "#33CCFF", "&d"),
+            loaded.nameColorSettings().findRgbColor("mint").gradientColors()
+        );
     }
 
     @Test

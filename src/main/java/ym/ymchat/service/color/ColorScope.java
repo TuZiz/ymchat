@@ -33,7 +33,7 @@ public enum ColorScope {
     }
 
     public String rgbPermission(String id) {
-        return permissionPrefix + ".rgb." + String.valueOf(id).toLowerCase(Locale.ROOT);
+        return permissionPrefix + "." + String.valueOf(id).toLowerCase(Locale.ROOT);
     }
 
     public static ColorScope fromStorageKey(String input) {

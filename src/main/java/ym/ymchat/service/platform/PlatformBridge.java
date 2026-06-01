@@ -34,6 +34,31 @@ public final class PlatformBridge {
         plugin.getLogger().info("YmChat registered chat, player data lifecycle, and showcase preview listeners.");
     }
 
+    public void runGlobal(Runnable task) {
+        if (!folia) {
+            Bukkit.getScheduler().runTask(plugin, task);
+            return;
+        }
+
+        try {
+            Object scheduler = Bukkit.class.getMethod("getGlobalRegionScheduler").invoke(null);
+            Class<?> consumerClass = Class.forName("java.util.function.Consumer");
+            Object consumer = java.lang.reflect.Proxy.newProxyInstance(
+                consumerClass.getClassLoader(),
+                new Class<?>[]{consumerClass},
+                (proxy, method, args) -> {
+                    task.run();
+                    return null;
+                }
+            );
+            Method runMethod = scheduler.getClass().getMethod("run", org.bukkit.plugin.Plugin.class, consumerClass);
+            runMethod.invoke(scheduler, plugin, consumer);
+        } catch (ReflectiveOperationException | LinkageError exception) {
+            plugin.getLogger().warning("Failed to use Folia global scheduler, falling back to Bukkit scheduler: " + exception.getMessage());
+            Bukkit.getScheduler().runTask(plugin, task);
+        }
+    }
+
     public void runForPlayer(Player player, Runnable task) {
         if (!folia) {
             Bukkit.getScheduler().runTask(plugin, task);

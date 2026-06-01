@@ -106,29 +106,54 @@ public final class CrossServerChatService implements AutoCloseable {
             return;
         }
 
+        UUID senderId = sender.getUniqueId();
+        String senderName = sender.getName();
+        String channelId = channel.id();
+        String serverId = settings.serverId();
+        String serverName = settings.serverName();
+        String table = settings.database().qualifiedTableName();
+        MentionService.MentionResult safeMentionResult = mentionResult == null ? MentionService.MentionResult.none() : mentionResult;
         String payload = GSON.serialize(component);
         String plainText = toPlainText(component);
-        String mentioned = String.join(",", mentionResult.mentionedNames());
+        String mentioned = String.join(",", safeMentionResult.mentionedNames());
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            try (Connection connection = dataSource.getConnection();
+            HikariDataSource activeDataSource = dataSource;
+            if (activeDataSource == null) {
+                return;
+            }
+            try (Connection connection = activeDataSource.getConnection();
                  PreparedStatement statement = connection.prepareStatement(
-                     "INSERT INTO " + settings.database().qualifiedTableName()
+                     "INSERT INTO " + table
                          + " (server_id, server_name, channel_id, sender_uuid, sender_name, component_json, plain_text, mentioned_names, everyone_mentioned) "
                          + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
-                statement.setString(1, settings.serverId());
-                statement.setString(2, settings.serverName());
-                statement.setString(3, channel.id());
-                statement.setString(4, sender.getUniqueId().toString());
-                statement.setString(5, sender.getName());
+                statement.setString(1, serverId);
+                statement.setString(2, serverName);
+                statement.setString(3, channelId);
+                statement.setString(4, senderId.toString());
+                statement.setString(5, senderName);
                 statement.setString(6, payload);
                 statement.setString(7, plainText);
                 statement.setString(8, mentioned);
-                statement.setBoolean(9, mentionResult.everyoneMentioned());
+                statement.setBoolean(9, safeMentionResult.everyoneMentioned());
                 statement.executeUpdate();
-                plugin.getDebugService().traceCrossServerPublish(sender, channel, settings.serverName());
+                traceCrossServerPublish(senderId, channel, serverName);
             } catch (SQLException exception) {
                 plugin.getLogger().warning("Failed to publish cross-server chat message: " + exception.getMessage());
             }
+        });
+    }
+
+    private void traceCrossServerPublish(UUID senderId, ChatChannel channel, String serverName) {
+        plugin.getPlatformBridge().runGlobal(() -> {
+            Player sender = Bukkit.getPlayer(senderId);
+            if (sender == null) {
+                return;
+            }
+            plugin.getPlatformBridge().runForPlayer(sender, () -> {
+                if (sender.isOnline()) {
+                    plugin.getDebugService().traceCrossServerPublish(sender, channel, serverName);
+                }
+            });
         });
     }
 
@@ -493,9 +518,13 @@ public final class CrossServerChatService implements AutoCloseable {
         if (!pending.isEmpty()) {
             lastSeenId = newestId;
             for (RemoteChatMessage message : pending) {
-                deliverSafely(message);
+                scheduleDelivery(message);
             }
         }
+    }
+
+    private void scheduleDelivery(RemoteChatMessage message) {
+        plugin.getPlatformBridge().runGlobal(() -> deliverSafely(message));
     }
 
     private void deliverSafely(RemoteChatMessage message) {
@@ -509,6 +538,9 @@ public final class CrossServerChatService implements AutoCloseable {
     }
 
     private void deliver(RemoteChatMessage message) {
+        if (!isEnabled()) {
+            return;
+        }
         ChatChannel channel = plugin.getChatConfig().findChannel(message.channelId());
         if (channel == null || !channel.crossServer()) {
             return;

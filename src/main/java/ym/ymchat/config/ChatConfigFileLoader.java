@@ -371,7 +371,7 @@ public final class ChatConfigFileLoader {
         merged.set("Channels", null);
         ConfigurationSection targetChannels = merged.createSection("Channels");
         for (String key : channels.getKeys(false)) {
-            if ("Cross-Server".equalsIgnoreCase(key)) {
+            if ("Cross-Server".equals(key)) {
                 ConfigurationSection crossServer = channels.getConfigurationSection(key);
                 if (crossServer != null) {
                     merged.set("Cross-Server", null);
@@ -379,7 +379,7 @@ public final class ChatConfigFileLoader {
                 }
                 continue;
             }
-            if ("Megaphone".equalsIgnoreCase(key)) {
+            if ("Megaphone".equals(key)) {
                 ConfigurationSection megaphone = channels.getConfigurationSection(key);
                 if (megaphone != null && !merged.contains("Megaphone")) {
                     merged.set("Megaphone", null);
@@ -411,11 +411,7 @@ public final class ChatConfigFileLoader {
         if (source.contains("id")) {
             Map<String, Object> channel = new LinkedHashMap<>();
             for (String key : source.getKeys(false)) {
-                if ("Show-Display".equalsIgnoreCase(key)
-                    || "Default".equalsIgnoreCase(key)
-                    || "Format".equalsIgnoreCase(key)
-                    || "Cross-Server".equalsIgnoreCase(key)
-                    || "Megaphone".equalsIgnoreCase(key)) {
+                if (isReservedChannelFileSection(key)) {
                     continue;
                 }
                 channel.put(key, source.get(key));
@@ -425,6 +421,14 @@ public final class ChatConfigFileLoader {
             appendChannelFormat(source, channels, channel);
             list.add(channel);
         }
+    }
+
+    private boolean isReservedChannelFileSection(String key) {
+        return "Show-Display".equals(key)
+            || "Default".equals(key)
+            || "Format".equals(key)
+            || "Cross-Server".equals(key)
+            || "Megaphone".equals(key);
     }
 
     private void appendCrossServerSettings(ConfigurationSection source, YamlConfiguration channels) {

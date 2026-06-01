@@ -1,0 +1,454 @@
+Title: "<gradient:#F778BA:#B19FFF><bold>彩色聊天 名字颜色商店</bold></gradient>"
+
+Shape:
+  - "`名字颜色仓库`##`聊天颜色商店`##`余额`"
+  - "#`彩虹``粉色``天蓝``樱花``薄荷``薰衣草``蜜桃`#"
+  - "#`奶白``落日``深海``抹茶``珊瑚``香槟``青花蓝`#"
+  - "####`猩红`####"
+  - "#########"
+  - "#########"
+
+Fill:
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "
+
+buttons:
+  "#":
+    material: BLACK_STAINED_GLASS_PANE
+    name: " "
+
+  "名字颜色仓库":
+    material: CHEST
+    name: "<gradient:#58A6FF:#F778BA>名字颜色仓库</gradient>"
+    lore:
+      - ""
+      - " &#B9C0CC切换已拥有的名字颜色。"
+      - ""
+      - "&#7B8496▶ &#45D483点击打开"
+    click:
+      - "menu: 名字颜色仓库"
+
+  "聊天颜色商店":
+    material: NAME_TAG
+    name: "<gradient:#45D483:#FFD166>聊天颜色商店</gradient>"
+    lore:
+      - ""
+      - " &#B9C0CC购买聊天显示颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击打开"
+    click:
+      - "menu: 聊天颜色商店"
+
+  "余额":
+    material: PLAYER_HEAD
+    name: "<gradient:#58A6FF:#38F9D7>个人余额</gradient>"
+    lore:
+      - ""
+      - " &#F8FAFC星辰 &#7B8496| &#FFD166%playerpoints_points%"
+      - " &#F8FAFC金币 &#7B8496| &#FFD166%vault_eco_balance_fixed%"
+
+  "彩虹":
+    material: NETHER_STAR
+    glow: true
+    name: "&#FF5555彩&#FF55FF虹"
+    lore:
+      - ""
+      - " &#F8FAFC权限 &#7B8496| &#FFFFFFymchat.namecolor.rainbow"
+      - " &#F8FAFC价格 &#7B8496| &#FFD16658 星辰"
+      - ""
+      - "&#7B8496▶ &#45D483点击购买"
+    click:
+      - condition: "!perm *ymchat.namecolor.rainbow"
+        actions:
+          - condition: "check papi *%playerpoints_points% >= *58"
+            actions:
+              - "take-point: 58"
+              - "console: lp user %player_name% permission set ymchat.namecolor.use true"
+              - "console: lp user %player_name% permission set ymchat.namecolor.rainbow true"
+              - "sound: ENTITY_PLAYER_LEVELUP:1:1.4"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483已购买名字颜色 &#FF5555彩&#FF55FF虹&#45D483。"
+              - "menu: 名字颜色仓库"
+            deny:
+              - "sound: BLOCK_ANVIL_DESTROY:1:2"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B星辰不足，需要 &#FFD16658&#FF6B6B。"
+        deny:
+          - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483你已拥有该名字颜色。"
+          - "menu: 名字颜色仓库"
+
+  "粉色":
+    material: PINK_DYE
+    name: "&#FF55FF粉色"
+    lore:
+      - ""
+      - " &#F8FAFC权限 &#7B8496| &#FFFFFFymchat.namecolor.pink"
+      - " &#F8FAFC价格 &#7B8496| &#FFD16658 星辰"
+      - ""
+      - "&#7B8496▶ &#45D483点击购买"
+    click:
+      - condition: "!perm *ymchat.namecolor.pink"
+        actions:
+          - condition: "check papi *%playerpoints_points% >= *58"
+            actions:
+              - "take-point: 58"
+              - "console: lp user %player_name% permission set ymchat.namecolor.use true"
+              - "console: lp user %player_name% permission set ymchat.namecolor.pink true"
+              - "sound: ENTITY_PLAYER_LEVELUP:1:1.4"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483已购买名字颜色 &#FF55FF粉色&#45D483。"
+              - "menu: 名字颜色仓库"
+            deny:
+              - "sound: BLOCK_ANVIL_DESTROY:1:2"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B星辰不足，需要 &#FFD16658&#FF6B6B。"
+        deny:
+          - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483你已拥有该名字颜色。"
+          - "menu: 名字颜色仓库"
+
+  "天蓝":
+    material: LIGHT_BLUE_DYE
+    name: "&#55CCFF天蓝"
+    lore:
+      - ""
+      - " &#F8FAFC权限 &#7B8496| &#FFFFFFymchat.namecolor.sky"
+      - " &#F8FAFC价格 &#7B8496| &#FFD16658 星辰"
+      - ""
+      - "&#7B8496▶ &#45D483点击购买"
+    click:
+      - condition: "!perm *ymchat.namecolor.sky"
+        actions:
+          - condition: "check papi *%playerpoints_points% >= *58"
+            actions:
+              - "take-point: 58"
+              - "console: lp user %player_name% permission set ymchat.namecolor.use true"
+              - "console: lp user %player_name% permission set ymchat.namecolor.sky true"
+              - "sound: ENTITY_PLAYER_LEVELUP:1:1.4"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483已购买名字颜色 &#55CCFF天蓝&#45D483。"
+              - "menu: 名字颜色仓库"
+            deny:
+              - "sound: BLOCK_ANVIL_DESTROY:1:2"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B星辰不足，需要 &#FFD16658&#FF6B6B。"
+        deny:
+          - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483你已拥有该名字颜色。"
+          - "menu: 名字颜色仓库"
+
+  "樱花":
+    material: CHERRY_LEAVES
+    name: "&#FFB7C5樱花"
+    lore:
+      - ""
+      - " &#F8FAFC权限 &#7B8496| &#FFFFFFymchat.namecolor.sakura"
+      - " &#F8FAFC价格 &#7B8496| &#FFD16658 星辰"
+      - ""
+      - "&#7B8496▶ &#45D483点击购买"
+    click:
+      - condition: "!perm *ymchat.namecolor.sakura"
+        actions:
+          - condition: "check papi *%playerpoints_points% >= *58"
+            actions:
+              - "take-point: 58"
+              - "console: lp user %player_name% permission set ymchat.namecolor.use true"
+              - "console: lp user %player_name% permission set ymchat.namecolor.sakura true"
+              - "sound: ENTITY_PLAYER_LEVELUP:1:1.4"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483已购买名字颜色 &#FFB7C5樱花&#45D483。"
+              - "menu: 名字颜色仓库"
+            deny:
+              - "sound: BLOCK_ANVIL_DESTROY:1:2"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B星辰不足，需要 &#FFD16658&#FF6B6B。"
+        deny:
+          - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483你已拥有该名字颜色。"
+          - "menu: 名字颜色仓库"
+
+  "薄荷":
+    material: LIME_DYE
+    name: "&#98FF98薄荷"
+    lore:
+      - ""
+      - " &#F8FAFC权限 &#7B8496| &#FFFFFFymchat.namecolor.mint"
+      - " &#F8FAFC价格 &#7B8496| &#FFD16658 星辰"
+      - ""
+      - "&#7B8496▶ &#45D483点击购买"
+    click:
+      - condition: "!perm *ymchat.namecolor.mint"
+        actions:
+          - condition: "check papi *%playerpoints_points% >= *58"
+            actions:
+              - "take-point: 58"
+              - "console: lp user %player_name% permission set ymchat.namecolor.use true"
+              - "console: lp user %player_name% permission set ymchat.namecolor.mint true"
+              - "sound: ENTITY_PLAYER_LEVELUP:1:1.4"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483已购买名字颜色 &#98FF98薄荷&#45D483。"
+              - "menu: 名字颜色仓库"
+            deny:
+              - "sound: BLOCK_ANVIL_DESTROY:1:2"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B星辰不足，需要 &#FFD16658&#FF6B6B。"
+        deny:
+          - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483你已拥有该名字颜色。"
+          - "menu: 名字颜色仓库"
+
+  "薰衣草":
+    material: PURPLE_DYE
+    name: "&#B57EDC薰衣草"
+    lore:
+      - ""
+      - " &#F8FAFC权限 &#7B8496| &#FFFFFFymchat.namecolor.lavender"
+      - " &#F8FAFC价格 &#7B8496| &#FFD16658 星辰"
+      - ""
+      - "&#7B8496▶ &#45D483点击购买"
+    click:
+      - condition: "!perm *ymchat.namecolor.lavender"
+        actions:
+          - condition: "check papi *%playerpoints_points% >= *58"
+            actions:
+              - "take-point: 58"
+              - "console: lp user %player_name% permission set ymchat.namecolor.use true"
+              - "console: lp user %player_name% permission set ymchat.namecolor.lavender true"
+              - "sound: ENTITY_PLAYER_LEVELUP:1:1.4"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483已购买名字颜色 &#B57EDC薰衣草&#45D483。"
+              - "menu: 名字颜色仓库"
+            deny:
+              - "sound: BLOCK_ANVIL_DESTROY:1:2"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B星辰不足，需要 &#FFD16658&#FF6B6B。"
+        deny:
+          - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483你已拥有该名字颜色。"
+          - "menu: 名字颜色仓库"
+
+  "蜜桃":
+    material: ORANGE_DYE
+    name: "&#FFCBA4蜜桃"
+    lore:
+      - ""
+      - " &#F8FAFC权限 &#7B8496| &#FFFFFFymchat.namecolor.peach"
+      - " &#F8FAFC价格 &#7B8496| &#FFD16658 星辰"
+      - ""
+      - "&#7B8496▶ &#45D483点击购买"
+    click:
+      - condition: "!perm *ymchat.namecolor.peach"
+        actions:
+          - condition: "check papi *%playerpoints_points% >= *58"
+            actions:
+              - "take-point: 58"
+              - "console: lp user %player_name% permission set ymchat.namecolor.use true"
+              - "console: lp user %player_name% permission set ymchat.namecolor.peach true"
+              - "sound: ENTITY_PLAYER_LEVELUP:1:1.4"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483已购买名字颜色 &#FFCBA4蜜桃&#45D483。"
+              - "menu: 名字颜色仓库"
+            deny:
+              - "sound: BLOCK_ANVIL_DESTROY:1:2"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B星辰不足，需要 &#FFD16658&#FF6B6B。"
+        deny:
+          - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483你已拥有该名字颜色。"
+          - "menu: 名字颜色仓库"
+
+  "奶白":
+    material: WHITE_DYE
+    name: "&#FDFFF5奶白"
+    lore:
+      - ""
+      - " &#F8FAFC权限 &#7B8496| &#FFFFFFymchat.namecolor.milk"
+      - " &#F8FAFC价格 &#7B8496| &#FFD16658 星辰"
+      - ""
+      - "&#7B8496▶ &#45D483点击购买"
+    click:
+      - condition: "!perm *ymchat.namecolor.milk"
+        actions:
+          - condition: "check papi *%playerpoints_points% >= *58"
+            actions:
+              - "take-point: 58"
+              - "console: lp user %player_name% permission set ymchat.namecolor.use true"
+              - "console: lp user %player_name% permission set ymchat.namecolor.milk true"
+              - "sound: ENTITY_PLAYER_LEVELUP:1:1.4"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483已购买名字颜色 &#FDFFF5奶白&#45D483。"
+              - "menu: 名字颜色仓库"
+            deny:
+              - "sound: BLOCK_ANVIL_DESTROY:1:2"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B星辰不足，需要 &#FFD16658&#FF6B6B。"
+        deny:
+          - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483你已拥有该名字颜色。"
+          - "menu: 名字颜色仓库"
+
+  "落日":
+    material: RED_DYE
+    name: "&#FF4E50落日"
+    lore:
+      - ""
+      - " &#F8FAFC权限 &#7B8496| &#FFFFFFymchat.namecolor.sunset"
+      - " &#F8FAFC价格 &#7B8496| &#FFD16658 星辰"
+      - ""
+      - "&#7B8496▶ &#45D483点击购买"
+    click:
+      - condition: "!perm *ymchat.namecolor.sunset"
+        actions:
+          - condition: "check papi *%playerpoints_points% >= *58"
+            actions:
+              - "take-point: 58"
+              - "console: lp user %player_name% permission set ymchat.namecolor.use true"
+              - "console: lp user %player_name% permission set ymchat.namecolor.sunset true"
+              - "sound: ENTITY_PLAYER_LEVELUP:1:1.4"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483已购买名字颜色 &#FF4E50落日&#45D483。"
+              - "menu: 名字颜色仓库"
+            deny:
+              - "sound: BLOCK_ANVIL_DESTROY:1:2"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B星辰不足，需要 &#FFD16658&#FF6B6B。"
+        deny:
+          - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483你已拥有该名字颜色。"
+          - "menu: 名字颜色仓库"
+
+  "深海":
+    material: CYAN_DYE
+    name: "&#008080深海"
+    lore:
+      - ""
+      - " &#F8FAFC权限 &#7B8496| &#FFFFFFymchat.namecolor.ocean"
+      - " &#F8FAFC价格 &#7B8496| &#FFD16658 星辰"
+      - ""
+      - "&#7B8496▶ &#45D483点击购买"
+    click:
+      - condition: "!perm *ymchat.namecolor.ocean"
+        actions:
+          - condition: "check papi *%playerpoints_points% >= *58"
+            actions:
+              - "take-point: 58"
+              - "console: lp user %player_name% permission set ymchat.namecolor.use true"
+              - "console: lp user %player_name% permission set ymchat.namecolor.ocean true"
+              - "sound: ENTITY_PLAYER_LEVELUP:1:1.4"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483已购买名字颜色 &#008080深海&#45D483。"
+              - "menu: 名字颜色仓库"
+            deny:
+              - "sound: BLOCK_ANVIL_DESTROY:1:2"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B星辰不足，需要 &#FFD16658&#FF6B6B。"
+        deny:
+          - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483你已拥有该名字颜色。"
+          - "menu: 名字颜色仓库"
+
+  "抹茶":
+    material: GREEN_DYE
+    name: "&#B0D36B抹茶"
+    lore:
+      - ""
+      - " &#F8FAFC权限 &#7B8496| &#FFFFFFymchat.namecolor.matcha"
+      - " &#F8FAFC价格 &#7B8496| &#FFD16658 星辰"
+      - ""
+      - "&#7B8496▶ &#45D483点击购买"
+    click:
+      - condition: "!perm *ymchat.namecolor.matcha"
+        actions:
+          - condition: "check papi *%playerpoints_points% >= *58"
+            actions:
+              - "take-point: 58"
+              - "console: lp user %player_name% permission set ymchat.namecolor.use true"
+              - "console: lp user %player_name% permission set ymchat.namecolor.matcha true"
+              - "sound: ENTITY_PLAYER_LEVELUP:1:1.4"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483已购买名字颜色 &#B0D36B抹茶&#45D483。"
+              - "menu: 名字颜色仓库"
+            deny:
+              - "sound: BLOCK_ANVIL_DESTROY:1:2"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B星辰不足，需要 &#FFD16658&#FF6B6B。"
+        deny:
+          - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483你已拥有该名字颜色。"
+          - "menu: 名字颜色仓库"
+
+  "珊瑚":
+    material: TUBE_CORAL
+    name: "&#FF7F50珊瑚"
+    lore:
+      - ""
+      - " &#F8FAFC权限 &#7B8496| &#FFFFFFymchat.namecolor.coral"
+      - " &#F8FAFC价格 &#7B8496| &#FFD16658 星辰"
+      - ""
+      - "&#7B8496▶ &#45D483点击购买"
+    click:
+      - condition: "!perm *ymchat.namecolor.coral"
+        actions:
+          - condition: "check papi *%playerpoints_points% >= *58"
+            actions:
+              - "take-point: 58"
+              - "console: lp user %player_name% permission set ymchat.namecolor.use true"
+              - "console: lp user %player_name% permission set ymchat.namecolor.coral true"
+              - "sound: ENTITY_PLAYER_LEVELUP:1:1.4"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483已购买名字颜色 &#FF7F50珊瑚&#45D483。"
+              - "menu: 名字颜色仓库"
+            deny:
+              - "sound: BLOCK_ANVIL_DESTROY:1:2"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B星辰不足，需要 &#FFD16658&#FF6B6B。"
+        deny:
+          - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483你已拥有该名字颜色。"
+          - "menu: 名字颜色仓库"
+
+  "香槟":
+    material: GOLD_NUGGET
+    name: "&#F7E7CE香槟"
+    lore:
+      - ""
+      - " &#F8FAFC权限 &#7B8496| &#FFFFFFymchat.namecolor.champagne"
+      - " &#F8FAFC价格 &#7B8496| &#FFD16658 星辰"
+      - ""
+      - "&#7B8496▶ &#45D483点击购买"
+    click:
+      - condition: "!perm *ymchat.namecolor.champagne"
+        actions:
+          - condition: "check papi *%playerpoints_points% >= *58"
+            actions:
+              - "take-point: 58"
+              - "console: lp user %player_name% permission set ymchat.namecolor.use true"
+              - "console: lp user %player_name% permission set ymchat.namecolor.champagne true"
+              - "sound: ENTITY_PLAYER_LEVELUP:1:1.4"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483已购买名字颜色 &#F7E7CE香槟&#45D483。"
+              - "menu: 名字颜色仓库"
+            deny:
+              - "sound: BLOCK_ANVIL_DESTROY:1:2"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B星辰不足，需要 &#FFD16658&#FF6B6B。"
+        deny:
+          - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483你已拥有该名字颜色。"
+          - "menu: 名字颜色仓库"
+
+  "青花蓝":
+    material: BLUE_DYE
+    name: "&#1D38A8青花蓝"
+    lore:
+      - ""
+      - " &#F8FAFC权限 &#7B8496| &#FFFFFFymchat.namecolor.cyanine"
+      - " &#F8FAFC价格 &#7B8496| &#FFD16658 星辰"
+      - ""
+      - "&#7B8496▶ &#45D483点击购买"
+    click:
+      - condition: "!perm *ymchat.namecolor.cyanine"
+        actions:
+          - condition: "check papi *%playerpoints_points% >= *58"
+            actions:
+              - "take-point: 58"
+              - "console: lp user %player_name% permission set ymchat.namecolor.use true"
+              - "console: lp user %player_name% permission set ymchat.namecolor.cyanine true"
+              - "sound: ENTITY_PLAYER_LEVELUP:1:1.4"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483已购买名字颜色 &#1D38A8青花蓝&#45D483。"
+              - "menu: 名字颜色仓库"
+            deny:
+              - "sound: BLOCK_ANVIL_DESTROY:1:2"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B星辰不足，需要 &#FFD16658&#FF6B6B。"
+        deny:
+          - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483你已拥有该名字颜色。"
+          - "menu: 名字颜色仓库"
+
+  "猩红":
+    material: REDSTONE
+    name: "&#DC143C猩红"
+    lore:
+      - ""
+      - " &#F8FAFC权限 &#7B8496| &#FFFFFFymchat.namecolor.crimson"
+      - " &#F8FAFC价格 &#7B8496| &#FFD16658 星辰"
+      - ""
+      - "&#7B8496▶ &#45D483点击购买"
+    click:
+      - condition: "!perm *ymchat.namecolor.crimson"
+        actions:
+          - condition: "check papi *%playerpoints_points% >= *58"
+            actions:
+              - "take-point: 58"
+              - "console: lp user %player_name% permission set ymchat.namecolor.use true"
+              - "console: lp user %player_name% permission set ymchat.namecolor.crimson true"
+              - "sound: ENTITY_PLAYER_LEVELUP:1:1.4"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483已购买名字颜色 &#DC143C猩红&#45D483。"
+              - "menu: 名字颜色仓库"
+            deny:
+              - "sound: BLOCK_ANVIL_DESTROY:1:2"
+              - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B星辰不足，需要 &#FFD16658&#FF6B6B。"
+        deny:
+          - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#45D483你已拥有该名字颜色。"
+          - "menu: 名字颜色仓库"

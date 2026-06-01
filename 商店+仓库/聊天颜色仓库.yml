@@ -1,0 +1,551 @@
+Title: "<gradient:#43E97B:#38F9D7><bold>彩色聊天 聊天颜色仓库</bold></gradient>"
+
+Shape:
+  - "`重置`######`聊天颜色商店`"
+  - "#`彩虹``粉色``天蓝``樱花``薄荷``薰衣草``蜜桃`#"
+  - "#`奶白``落日``深海``抹茶``珊瑚``香槟``青花蓝`#"
+  - "####`猩红`####"
+  - "#########"
+  - "####`关闭`###`名字颜色仓库`"
+
+Fill:
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "
+
+buttons:
+  "#":
+    material: BLACK_STAINED_GLASS_PANE
+    name: " "
+
+  "重置":
+    material: PAPER
+    name: "<gradient:#F7E7CE:#FFFFFF>重置聊天颜色</gradient>"
+    lore:
+      - ""
+      - " &#B9C0CC清除保存值，回到默认聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击重置颜色"
+    click:
+      - "sound: UI_BUTTON_CLICK:1:0.8"
+      - "player: ymchat color reset"
+      - "title: &#FFD166聊天颜色已重置||&#B9C0CC已恢复默认聊天颜色"
+      - "close"
+
+  "聊天颜色商店":
+    material: EMERALD
+    name: "<gradient:#45D483:#FFD166>前往聊天颜色商店</gradient>"
+    lore:
+      - ""
+      - " &#B9C0CC未拥有的聊天颜色可在商店购买。"
+      - ""
+      - "&#7B8496▶ &#45D483点击打开商店"
+    click:
+      - "sound: UI_BUTTON_CLICK:1:1"
+      - "menu: 聊天颜色商店"
+
+  "关闭":
+    material: BARRIER
+    name: "&#FF6B6B关闭聊天颜色"
+    lore:
+      - ""
+      - " &#B9C0CC执行 &#F8FAFC/ymchat color off &#B9C0CC关闭当前聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击关闭颜色"
+    click:
+      - "close"
+      - "sound: UI_BUTTON_CLICK:1:0.8"
+      - "player: ymchat color off"
+      - "title: &#FFD166聊天颜色已关闭||&#B9C0CC已恢复默认聊天颜色"
+
+  "名字颜色仓库":
+    material: NAME_TAG
+    name: "<gradient:#58A6FF:#F778BA>切换至名字颜色仓库</gradient>"
+    lore:
+      - ""
+      - " &#B9C0CC管理和切换名字文本的颜色。"
+      - ""
+      - "&#7B8496▶ &#58A6FF点击打开仓库"
+    click:
+      - "sound: UI_BUTTON_CLICK:1:1"
+      - "menu: 名字颜色仓库"
+
+  "彩虹":
+    material: GRAY_DYE
+    name: "&#5B6472■ &#FF6B6B未解锁 &#FF5555彩&#FF55FF虹"
+    lore:
+      - ""
+      - " &#F8FAFC状态 &#7B8496| &#FF6B6B✖ 尚未购买"
+      - " &#B9C0CC需要先在商店解锁该聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击前往商店购买"
+    click:
+      - "close"
+      - "sound: BLOCK_ANVIL_DESTROY:1:2"
+      - "title: &#FF6B6B颜色未解锁||&#B9C0CC请先购买&#FF5555彩&#FF55FF虹聊天颜色"
+      - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B你还没有解锁聊天颜色 &#FF5555彩&#FF55FF虹&#FF6B6B。"
+      - "delay: 10"
+      - "menu: 聊天颜色商店"
+    icons:
+      - condition: "perm *ymchat.color.rainbow"
+        material: NETHER_STAR
+        glow: true
+        name: "&#45D483■ &#45D483可使用 &#FF5555彩&#FF55FF虹"
+        lore:
+          - ""
+          - " &#F8FAFC状态 &#7B8496| &#45D483✔ 已解锁"
+          - " &#B9C0CC当前可切换为该聊天颜色。"
+          - ""
+          - "&#7B8496▶ &#FFD166点击切换为此颜色"
+        click:
+          - "close"
+          - "sound: UI_BUTTON_CLICK:1:1.2"
+          - "player: ymchat color rainbow"
+          - "title: &#45D483聊天颜色已切换||&#B9C0CC当前聊天颜色: &#FF5555彩&#FF55FF虹"
+
+  "粉色":
+    material: GRAY_DYE
+    name: "&#5B6472■ &#FF6B6B未解锁 &#FF55FF粉色"
+    lore:
+      - ""
+      - " &#F8FAFC状态 &#7B8496| &#FF6B6B✖ 尚未购买"
+      - " &#B9C0CC需要先在商店解锁该聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击前往商店购买"
+    click:
+      - "close"
+      - "sound: BLOCK_ANVIL_DESTROY:1:2"
+      - "title: &#FF6B6B颜色未解锁||&#B9C0CC请先购买&#FF55FF粉色聊天颜色"
+      - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B你还没有解锁聊天颜色 &#FF55FF粉色&#FF6B6B。"
+      - "delay: 10"
+      - "menu: 聊天颜色商店"
+    icons:
+      - condition: "perm *ymchat.color.pink"
+        material: PINK_DYE
+        name: "&#45D483■ &#45D483可使用 &#FF55FF粉色"
+        lore:
+          - ""
+          - " &#F8FAFC状态 &#7B8496| &#45D483✔ 已解锁"
+          - " &#B9C0CC当前可切换为该聊天颜色。"
+          - ""
+          - "&#7B8496▶ &#FFD166点击切换为此颜色"
+        click:
+          - "close"
+          - "sound: UI_BUTTON_CLICK:1:1.2"
+          - "player: ymchat color pink"
+          - "title: &#45D483聊天颜色已切换||&#B9C0CC当前聊天颜色: &#FF55FF粉色"
+
+  "天蓝":
+    material: GRAY_DYE
+    name: "&#5B6472■ &#FF6B6B未解锁 &#55CCFF天蓝"
+    lore:
+      - ""
+      - " &#F8FAFC状态 &#7B8496| &#FF6B6B✖ 尚未购买"
+      - " &#B9C0CC需要先在商店解锁该聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击前往商店购买"
+    click:
+      - "close"
+      - "sound: BLOCK_ANVIL_DESTROY:1:2"
+      - "title: &#FF6B6B颜色未解锁||&#B9C0CC请先购买&#55CCFF天蓝聊天颜色"
+      - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B你还没有解锁聊天颜色 &#55CCFF天蓝&#FF6B6B。"
+      - "delay: 10"
+      - "menu: 聊天颜色商店"
+    icons:
+      - condition: "perm *ymchat.color.sky"
+        material: LIGHT_BLUE_DYE
+        name: "&#45D483■ &#45D483可使用 &#55CCFF天蓝"
+        lore:
+          - ""
+          - " &#F8FAFC状态 &#7B8496| &#45D483✔ 已解锁"
+          - " &#B9C0CC当前可切换为该聊天颜色。"
+          - ""
+          - "&#7B8496▶ &#FFD166点击切换为此颜色"
+        click:
+          - "close"
+          - "sound: UI_BUTTON_CLICK:1:1.2"
+          - "player: ymchat color sky"
+          - "title: &#45D483聊天颜色已切换||&#B9C0CC当前聊天颜色: &#55CCFF天蓝"
+
+  "樱花":
+    material: GRAY_DYE
+    name: "&#5B6472■ &#FF6B6B未解锁 &#FFB7C5樱花"
+    lore:
+      - ""
+      - " &#F8FAFC状态 &#7B8496| &#FF6B6B✖ 尚未购买"
+      - " &#B9C0CC需要先在商店解锁该聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击前往商店购买"
+    click:
+      - "close"
+      - "sound: BLOCK_ANVIL_DESTROY:1:2"
+      - "title: &#FF6B6B颜色未解锁||&#B9C0CC请先购买&#FFB7C5樱花聊天颜色"
+      - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B你还没有解锁聊天颜色 &#FFB7C5樱花&#FF6B6B。"
+      - "delay: 10"
+      - "menu: 聊天颜色商店"
+    icons:
+      - condition: "perm *ymchat.color.sakura"
+        material: CHERRY_LEAVES
+        name: "&#45D483■ &#45D483可使用 &#FFB7C5樱花"
+        lore:
+          - ""
+          - " &#F8FAFC状态 &#7B8496| &#45D483✔ 已解锁"
+          - " &#B9C0CC当前可切换为该聊天颜色。"
+          - ""
+          - "&#7B8496▶ &#FFD166点击切换为此颜色"
+        click:
+          - "close"
+          - "sound: UI_BUTTON_CLICK:1:1.2"
+          - "player: ymchat color sakura"
+          - "title: &#45D483聊天颜色已切换||&#B9C0CC当前聊天颜色: &#FFB7C5樱花"
+
+  "薄荷":
+    material: GRAY_DYE
+    name: "&#5B6472■ &#FF6B6B未解锁 &#98FF98薄荷"
+    lore:
+      - ""
+      - " &#F8FAFC状态 &#7B8496| &#FF6B6B✖ 尚未购买"
+      - " &#B9C0CC需要先在商店解锁该聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击前往商店购买"
+    click:
+      - "close"
+      - "sound: BLOCK_ANVIL_DESTROY:1:2"
+      - "title: &#FF6B6B颜色未解锁||&#B9C0CC请先购买&#98FF98薄荷聊天颜色"
+      - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B你还没有解锁聊天颜色 &#98FF98薄荷&#FF6B6B。"
+      - "delay: 10"
+      - "menu: 聊天颜色商店"
+    icons:
+      - condition: "perm *ymchat.color.mint"
+        material: LIME_DYE
+        name: "&#45D483■ &#45D483可使用 &#98FF98薄荷"
+        lore:
+          - ""
+          - " &#F8FAFC状态 &#7B8496| &#45D483✔ 已解锁"
+          - " &#B9C0CC当前可切换为该聊天颜色。"
+          - ""
+          - "&#7B8496▶ &#FFD166点击切换为此颜色"
+        click:
+          - "close"
+          - "sound: UI_BUTTON_CLICK:1:1.2"
+          - "player: ymchat color mint"
+          - "title: &#45D483聊天颜色已切换||&#B9C0CC当前聊天颜色: &#98FF98薄荷"
+
+  "薰衣草":
+    material: GRAY_DYE
+    name: "&#5B6472■ &#FF6B6B未解锁 &#B57EDC薰衣草"
+    lore:
+      - ""
+      - " &#F8FAFC状态 &#7B8496| &#FF6B6B✖ 尚未购买"
+      - " &#B9C0CC需要先在商店解锁该聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击前往商店购买"
+    click:
+      - "close"
+      - "sound: BLOCK_ANVIL_DESTROY:1:2"
+      - "title: &#FF6B6B颜色未解锁||&#B9C0CC请先购买&#B57EDC薰衣草聊天颜色"
+      - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B你还没有解锁聊天颜色 &#B57EDC薰衣草&#FF6B6B。"
+      - "delay: 10"
+      - "menu: 聊天颜色商店"
+    icons:
+      - condition: "perm *ymchat.color.lavender"
+        material: PURPLE_DYE
+        name: "&#45D483■ &#45D483可使用 &#B57EDC薰衣草"
+        lore:
+          - ""
+          - " &#F8FAFC状态 &#7B8496| &#45D483✔ 已解锁"
+          - " &#B9C0CC当前可切换为该聊天颜色。"
+          - ""
+          - "&#7B8496▶ &#FFD166点击切换为此颜色"
+        click:
+          - "close"
+          - "sound: UI_BUTTON_CLICK:1:1.2"
+          - "player: ymchat color lavender"
+          - "title: &#45D483聊天颜色已切换||&#B9C0CC当前聊天颜色: &#B57EDC薰衣草"
+
+  "蜜桃":
+    material: GRAY_DYE
+    name: "&#5B6472■ &#FF6B6B未解锁 &#FFCBA4蜜桃"
+    lore:
+      - ""
+      - " &#F8FAFC状态 &#7B8496| &#FF6B6B✖ 尚未购买"
+      - " &#B9C0CC需要先在商店解锁该聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击前往商店购买"
+    click:
+      - "close"
+      - "sound: BLOCK_ANVIL_DESTROY:1:2"
+      - "title: &#FF6B6B颜色未解锁||&#B9C0CC请先购买&#FFCBA4蜜桃聊天颜色"
+      - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B你还没有解锁聊天颜色 &#FFCBA4蜜桃&#FF6B6B。"
+      - "delay: 10"
+      - "menu: 聊天颜色商店"
+    icons:
+      - condition: "perm *ymchat.color.peach"
+        material: ORANGE_DYE
+        name: "&#45D483■ &#45D483可使用 &#FFCBA4蜜桃"
+        lore:
+          - ""
+          - " &#F8FAFC状态 &#7B8496| &#45D483✔ 已解锁"
+          - " &#B9C0CC当前可切换为该聊天颜色。"
+          - ""
+          - "&#7B8496▶ &#FFD166点击切换为此颜色"
+        click:
+          - "close"
+          - "sound: UI_BUTTON_CLICK:1:1.2"
+          - "player: ymchat color peach"
+          - "title: &#45D483聊天颜色已切换||&#B9C0CC当前聊天颜色: &#FFCBA4蜜桃"
+
+  "奶白":
+    material: GRAY_DYE
+    name: "&#5B6472■ &#FF6B6B未解锁 &#FDFFF5奶白"
+    lore:
+      - ""
+      - " &#F8FAFC状态 &#7B8496| &#FF6B6B✖ 尚未购买"
+      - " &#B9C0CC需要先在商店解锁该聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击前往商店购买"
+    click:
+      - "close"
+      - "sound: BLOCK_ANVIL_DESTROY:1:2"
+      - "title: &#FF6B6B颜色未解锁||&#B9C0CC请先购买&#FDFFF5奶白聊天颜色"
+      - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B你还没有解锁聊天颜色 &#FDFFF5奶白&#FF6B6B。"
+      - "delay: 10"
+      - "menu: 聊天颜色商店"
+    icons:
+      - condition: "perm *ymchat.color.milk"
+        material: WHITE_DYE
+        name: "&#45D483■ &#45D483可使用 &#FDFFF5奶白"
+        lore:
+          - ""
+          - " &#F8FAFC状态 &#7B8496| &#45D483✔ 已解锁"
+          - " &#B9C0CC当前可切换为该聊天颜色。"
+          - ""
+          - "&#7B8496▶ &#FFD166点击切换为此颜色"
+        click:
+          - "close"
+          - "sound: UI_BUTTON_CLICK:1:1.2"
+          - "player: ymchat color milk"
+          - "title: &#45D483聊天颜色已切换||&#B9C0CC当前聊天颜色: &#FDFFF5奶白"
+
+  "落日":
+    material: GRAY_DYE
+    name: "&#5B6472■ &#FF6B6B未解锁 &#FF4E50落日"
+    lore:
+      - ""
+      - " &#F8FAFC状态 &#7B8496| &#FF6B6B✖ 尚未购买"
+      - " &#B9C0CC需要先在商店解锁该聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击前往商店购买"
+    click:
+      - "close"
+      - "sound: BLOCK_ANVIL_DESTROY:1:2"
+      - "title: &#FF6B6B颜色未解锁||&#B9C0CC请先购买&#FF4E50落日聊天颜色"
+      - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B你还没有解锁聊天颜色 &#FF4E50落日&#FF6B6B。"
+      - "delay: 10"
+      - "menu: 聊天颜色商店"
+    icons:
+      - condition: "perm *ymchat.color.sunset"
+        material: RED_DYE
+        name: "&#45D483■ &#45D483可使用 &#FF4E50落日"
+        lore:
+          - ""
+          - " &#F8FAFC状态 &#7B8496| &#45D483✔ 已解锁"
+          - " &#B9C0CC当前可切换为该聊天颜色。"
+          - ""
+          - "&#7B8496▶ &#FFD166点击切换为此颜色"
+        click:
+          - "close"
+          - "sound: UI_BUTTON_CLICK:1:1.2"
+          - "player: ymchat color sunset"
+          - "title: &#45D483聊天颜色已切换||&#B9C0CC当前聊天颜色: &#FF4E50落日"
+
+  "深海":
+    material: GRAY_DYE
+    name: "&#5B6472■ &#FF6B6B未解锁 &#008080深海"
+    lore:
+      - ""
+      - " &#F8FAFC状态 &#7B8496| &#FF6B6B✖ 尚未购买"
+      - " &#B9C0CC需要先在商店解锁该聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击前往商店购买"
+    click:
+      - "close"
+      - "sound: BLOCK_ANVIL_DESTROY:1:2"
+      - "title: &#FF6B6B颜色未解锁||&#B9C0CC请先购买&#008080深海聊天颜色"
+      - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B你还没有解锁聊天颜色 &#008080深海&#FF6B6B。"
+      - "delay: 10"
+      - "menu: 聊天颜色商店"
+    icons:
+      - condition: "perm *ymchat.color.ocean"
+        material: CYAN_DYE
+        name: "&#45D483■ &#45D483可使用 &#008080深海"
+        lore:
+          - ""
+          - " &#F8FAFC状态 &#7B8496| &#45D483✔ 已解锁"
+          - " &#B9C0CC当前可切换为该聊天颜色。"
+          - ""
+          - "&#7B8496▶ &#FFD166点击切换为此颜色"
+        click:
+          - "close"
+          - "sound: UI_BUTTON_CLICK:1:1.2"
+          - "player: ymchat color ocean"
+          - "title: &#45D483聊天颜色已切换||&#B9C0CC当前聊天颜色: &#008080深海"
+
+  "抹茶":
+    material: GRAY_DYE
+    name: "&#5B6472■ &#FF6B6B未解锁 &#B0D36B抹茶"
+    lore:
+      - ""
+      - " &#F8FAFC状态 &#7B8496| &#FF6B6B✖ 尚未购买"
+      - " &#B9C0CC需要先在商店解锁该聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击前往商店购买"
+    click:
+      - "close"
+      - "sound: BLOCK_ANVIL_DESTROY:1:2"
+      - "title: &#FF6B6B颜色未解锁||&#B9C0CC请先购买&#B0D36B抹茶聊天颜色"
+      - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B你还没有解锁聊天颜色 &#B0D36B抹茶&#FF6B6B。"
+      - "delay: 10"
+      - "menu: 聊天颜色商店"
+    icons:
+      - condition: "perm *ymchat.color.matcha"
+        material: GREEN_DYE
+        name: "&#45D483■ &#45D483可使用 &#B0D36B抹茶"
+        lore:
+          - ""
+          - " &#F8FAFC状态 &#7B8496| &#45D483✔ 已解锁"
+          - " &#B9C0CC当前可切换为该聊天颜色。"
+          - ""
+          - "&#7B8496▶ &#FFD166点击切换为此颜色"
+        click:
+          - "close"
+          - "sound: UI_BUTTON_CLICK:1:1.2"
+          - "player: ymchat color matcha"
+          - "title: &#45D483聊天颜色已切换||&#B9C0CC当前聊天颜色: &#B0D36B抹茶"
+
+  "珊瑚":
+    material: GRAY_DYE
+    name: "&#5B6472■ &#FF6B6B未解锁 &#FF7F50珊瑚"
+    lore:
+      - ""
+      - " &#F8FAFC状态 &#7B8496| &#FF6B6B✖ 尚未购买"
+      - " &#B9C0CC需要先在商店解锁该聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击前往商店购买"
+    click:
+      - "close"
+      - "sound: BLOCK_ANVIL_DESTROY:1:2"
+      - "title: &#FF6B6B颜色未解锁||&#B9C0CC请先购买&#FF7F50珊瑚聊天颜色"
+      - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B你还没有解锁聊天颜色 &#FF7F50珊瑚&#FF6B6B。"
+      - "delay: 10"
+      - "menu: 聊天颜色商店"
+    icons:
+      - condition: "perm *ymchat.color.coral"
+        material: TUBE_CORAL
+        name: "&#45D483■ &#45D483可使用 &#FF7F50珊瑚"
+        lore:
+          - ""
+          - " &#F8FAFC状态 &#7B8496| &#45D483✔ 已解锁"
+          - " &#B9C0CC当前可切换为该聊天颜色。"
+          - ""
+          - "&#7B8496▶ &#FFD166点击切换为此颜色"
+        click:
+          - "close"
+          - "sound: UI_BUTTON_CLICK:1:1.2"
+          - "player: ymchat color coral"
+          - "title: &#45D483聊天颜色已切换||&#B9C0CC当前聊天颜色: &#FF7F50珊瑚"
+
+  "香槟":
+    material: GRAY_DYE
+    name: "&#5B6472■ &#FF6B6B未解锁 &#F7E7CE香槟"
+    lore:
+      - ""
+      - " &#F8FAFC状态 &#7B8496| &#FF6B6B✖ 尚未购买"
+      - " &#B9C0CC需要先在商店解锁该聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击前往商店购买"
+    click:
+      - "close"
+      - "sound: BLOCK_ANVIL_DESTROY:1:2"
+      - "title: &#FF6B6B颜色未解锁||&#B9C0CC请先购买&#F7E7CE香槟聊天颜色"
+      - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B你还没有解锁聊天颜色 &#F7E7CE香槟&#FF6B6B。"
+      - "delay: 10"
+      - "menu: 聊天颜色商店"
+    icons:
+      - condition: "perm *ymchat.color.champagne"
+        material: GOLD_NUGGET
+        name: "&#45D483■ &#45D483可使用 &#F7E7CE香槟"
+        lore:
+          - ""
+          - " &#F8FAFC状态 &#7B8496| &#45D483✔ 已解锁"
+          - " &#B9C0CC当前可切换为该聊天颜色。"
+          - ""
+          - "&#7B8496▶ &#FFD166点击切换为此颜色"
+        click:
+          - "close"
+          - "sound: UI_BUTTON_CLICK:1:1.2"
+          - "player: ymchat color champagne"
+          - "title: &#45D483聊天颜色已切换||&#B9C0CC当前聊天颜色: &#F7E7CE香槟"
+
+  "青花蓝":
+    material: GRAY_DYE
+    name: "&#5B6472■ &#FF6B6B未解锁 &#1D38A8青花蓝"
+    lore:
+      - ""
+      - " &#F8FAFC状态 &#7B8496| &#FF6B6B✖ 尚未购买"
+      - " &#B9C0CC需要先在商店解锁该聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击前往商店购买"
+    click:
+      - "close"
+      - "sound: BLOCK_ANVIL_DESTROY:1:2"
+      - "title: &#FF6B6B颜色未解锁||&#B9C0CC请先购买&#1D38A8青花蓝聊天颜色"
+      - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B你还没有解锁聊天颜色 &#1D38A8青花蓝&#FF6B6B。"
+      - "delay: 10"
+      - "menu: 聊天颜色商店"
+    icons:
+      - condition: "perm *ymchat.color.cyanine"
+        material: BLUE_DYE
+        name: "&#45D483■ &#45D483可使用 &#1D38A8青花蓝"
+        lore:
+          - ""
+          - " &#F8FAFC状态 &#7B8496| &#45D483✔ 已解锁"
+          - " &#B9C0CC当前可切换为该聊天颜色。"
+          - ""
+          - "&#7B8496▶ &#FFD166点击切换为此颜色"
+        click:
+          - "close"
+          - "sound: UI_BUTTON_CLICK:1:1.2"
+          - "player: ymchat color cyanine"
+          - "title: &#45D483聊天颜色已切换||&#B9C0CC当前聊天颜色: &#1D38A8青花蓝"
+
+  "猩红":
+    material: GRAY_DYE
+    name: "&#5B6472■ &#FF6B6B未解锁 &#DC143C猩红"
+    lore:
+      - ""
+      - " &#F8FAFC状态 &#7B8496| &#FF6B6B✖ 尚未购买"
+      - " &#B9C0CC需要先在商店解锁该聊天颜色。"
+      - ""
+      - "&#7B8496▶ &#FFD166点击前往商店购买"
+    click:
+      - "close"
+      - "sound: BLOCK_ANVIL_DESTROY:1:2"
+      - "title: &#FF6B6B颜色未解锁||&#B9C0CC请先购买&#DC143C猩红聊天颜色"
+      - "tell: &#5B6472[<gradient:#58A6FF:#F778BA>彩色聊天</gradient>&#5B6472] &#FF6B6B你还没有解锁聊天颜色 &#DC143C猩红&#FF6B6B。"
+      - "delay: 10"
+      - "menu: 聊天颜色商店"
+    icons:
+      - condition: "perm *ymchat.color.crimson"
+        material: REDSTONE
+        name: "&#45D483■ &#45D483可使用 &#DC143C猩红"
+        lore:
+          - ""
+          - " &#F8FAFC状态 &#7B8496| &#45D483✔ 已解锁"
+          - " &#B9C0CC当前可切换为该聊天颜色。"
+          - ""
+          - "&#7B8496▶ &#FFD166点击切换为此颜色"
+        click:
+          - "close"
+          - "sound: UI_BUTTON_CLICK:1:1.2"
+          - "player: ymchat color crimson"
+          - "title: &#45D483聊天颜色已切换||&#B9C0CC当前聊天颜色: &#DC143C猩红"

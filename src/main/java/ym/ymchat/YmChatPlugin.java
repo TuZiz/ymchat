@@ -33,6 +33,7 @@ import ym.ymchat.service.megaphone.MegaphoneService;
 import ym.ymchat.service.crossserver.CrossServerLogService;
 import ym.ymchat.service.platform.PlatformBridge;
 import ym.ymchat.service.color.ColorScope;
+import ym.ymchat.service.color.ColorPermissionRegistrar;
 import ym.ymchat.service.color.PlayerColorPreferenceCacheRepository;
 import ym.ymchat.service.color.PlayerColorPreferenceStore;
 import ym.ymchat.service.color.PlayerColorService;
@@ -64,6 +65,7 @@ public final class YmChatPlugin extends JavaPlugin {
     private PlayerColorPreferenceStore playerColorPreferenceStore;
     private PlayerColorPreferenceCacheRepository playerColorPreferenceRepository;
     private PlayerColorService playerColorService;
+    private ColorPermissionRegistrar colorPermissionRegistrar;
     private PublicChatColorService publicChatColorService;
     private PublicChatHighlightService publicChatHighlightService;
     private ShowcasePreviewGuiService showcasePreviewGuiService;
@@ -103,6 +105,7 @@ public final class YmChatPlugin extends JavaPlugin {
         playerColorPreferenceStore = new PlayerColorPreferenceStore(this);
         playerColorPreferenceRepository = new PlayerColorPreferenceCacheRepository(this, playerColorPreferenceStore, crossServerChatService);
         playerColorService = new PlayerColorService(playerColorPreferenceRepository);
+        colorPermissionRegistrar = new ColorPermissionRegistrar(Bukkit.getPluginManager());
         chatRenderer = new ChatRenderer(
             dependencyBridge,
             (player, config) -> playerColorService.resolve(player, ColorScope.NAME, config.nameColorSettings(), "&f")
@@ -123,6 +126,9 @@ public final class YmChatPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (colorPermissionRegistrar != null) {
+            colorPermissionRegistrar.unregister();
+        }
         if (crossServerChatService != null) {
             crossServerChatService.close();
         }
@@ -136,6 +142,9 @@ public final class YmChatPlugin extends JavaPlugin {
         languageService.reload(getConfig());
         dependencyBridge.refresh();
         chatConfig = new ChatConfigLoader(languageService).load(chatConfigFileLoader.load(getConfig()));
+        if (colorPermissionRegistrar != null) {
+            colorPermissionRegistrar.sync(chatConfig);
+        }
         if (filterCloudWordService != null) {
             filterCloudWordService.reload(chatConfig.filterSettings().cloudSettings());
         }
