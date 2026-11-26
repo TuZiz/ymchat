@@ -1,6 +1,7 @@
 package ym.ymchat.service.chat;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.UUID;
@@ -72,6 +73,40 @@ class AntiSpamServiceTest {
 
         assertTrue(service.check(playerId, false, "same message", settings).allowed());
         assertTrue(service.check(playerId, false, "same message", settings).allowed());
+    }
+
+    @Test
+    void tracksPublicAndPrivateCooldownsIndependentlyAndClearsOnQuit() {
+        AntiSpamService service = new AntiSpamService();
+        UUID playerId = UUID.randomUUID();
+        AntiSpamSettings settings = new AntiSpamSettings(
+            true, "ymchat.bypass.antispam", 60_000L, 120, 0D, 8, 0L, false,
+            "too fast", "too long", "too many caps", "duplicate"
+        );
+
+        assertTrue(service.check(playerId, false, "public", settings, "public").allowed());
+        assertTrue(service.check(playerId, false, "private", settings, "private").allowed());
+        assertFalse(service.check(playerId, false, "again", settings, "private").allowed());
+
+        service.clear(playerId);
+
+        assertTrue(service.check(playerId, false, "again", settings, "private").allowed());
+    }
+
+    @Test
+    void blocksDuplicateMessagesWithinConfiguredWindow() {
+        AntiSpamService service = new AntiSpamService();
+        UUID playerId = UUID.randomUUID();
+        AntiSpamSettings settings = new AntiSpamSettings(
+            true, "ymchat.bypass.antispam", 0L, 120, 0D, 8, 30_000L, true,
+            "too fast", "too long", "too many caps", "duplicate"
+        );
+
+        assertTrue(service.check(playerId, false, "Hello   world", settings).allowed());
+        AntiSpamService.CheckResult duplicate = service.check(playerId, false, "hello world", settings);
+
+        assertFalse(duplicate.allowed());
+        assertEquals("duplicate", duplicate.reason());
     }
 
     private AntiSpamSettings settings(int capsMinLetters) {

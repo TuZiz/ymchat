@@ -1,0 +1,14 @@
+# 单件物品展示 GUI。Shape 固定为 3 行，每行 9 格。
+Title: '&#20252B%player_name% 的物品展示'
+Shape:
+  - "#########"
+  - "####i####"
+  - "#########"
+
+Key:
+  "#":
+    action: static
+    material: GRAY_STAINED_GLASS_PANE
+    name: ' '
+  "i":
+    action: item

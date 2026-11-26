@@ -399,6 +399,33 @@ class ChatConfigLoaderTest {
     }
 
     @Test
+    void acceptsScalarValuesInHighlightListFields() {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("Highlights.Keyword-Rules", List.of(java.util.Map.ofEntries(
+            java.util.Map.entry("id", "buy"),
+            java.util.Map.entry("channels", "global"),
+            java.util.Map.entry("matches", "buy"),
+            java.util.Map.entry("formats", "bold"),
+            java.util.Map.entry("hover", "&eTrade")
+        )));
+        config.set("Highlights.Pattern-Rules.price.channels", "global");
+        config.set("Highlights.Pattern-Rules.price.regexes", "\\d+金币");
+        config.set("Highlights.Pattern-Rules.price.formats", "underlined");
+        config.set("Highlights.Pattern-Rules.price.hover", "&ePrice");
+
+        ChatPluginConfig loaded = new ChatConfigLoader().load(config);
+
+        assertEquals(List.of("global"), loaded.publicChatHighlightSettings().keywordRules().getFirst().channels());
+        assertEquals(List.of("buy"), loaded.publicChatHighlightSettings().keywordRules().getFirst().matches());
+        assertEquals(List.of("bold"), loaded.publicChatHighlightSettings().keywordRules().getFirst().formats());
+        assertEquals(List.of("&eTrade"), loaded.publicChatHighlightSettings().keywordRules().getFirst().hover());
+        assertEquals(List.of("global"), loaded.publicChatHighlightSettings().patternRules().getFirst().channels());
+        assertEquals(List.of("\\d+金币"), loaded.publicChatHighlightSettings().patternRules().getFirst().regexes());
+        assertEquals(List.of("underlined"), loaded.publicChatHighlightSettings().patternRules().getFirst().formats());
+        assertEquals(List.of("&ePrice"), loaded.publicChatHighlightSettings().patternRules().getFirst().hover());
+    }
+
+    @Test
     void loadsNestedItemShowcaseSettingsFromConfig() {
         YamlConfiguration config = new YamlConfiguration();
         config.set("Item-Showcase.Command-Message", "show [i]");

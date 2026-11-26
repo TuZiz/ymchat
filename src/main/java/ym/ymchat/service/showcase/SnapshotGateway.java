@@ -4,6 +4,8 @@ import java.util.concurrent.atomic.AtomicLong;
 
 public interface SnapshotGateway {
 
+    String createItemSnapshot(ShowcaseSource source, long now);
+
     String createInventorySnapshot(ShowcaseSource source, long now);
 
     String createEnderChestSnapshot(ShowcaseSource source, long now);
@@ -11,6 +13,11 @@ public interface SnapshotGateway {
     static SnapshotGateway noop() {
         AtomicLong counter = new AtomicLong();
         return new SnapshotGateway() {
+            @Override
+            public String createItemSnapshot(ShowcaseSource source, long now) {
+                return "item-" + counter.incrementAndGet();
+            }
+
             @Override
             public String createInventorySnapshot(ShowcaseSource source, long now) {
                 return "inventory-" + counter.incrementAndGet();

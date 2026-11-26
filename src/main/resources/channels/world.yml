@@ -52,7 +52,7 @@ Format:
   condition: ~
   priority: 100
   msg:
-    default-color: '&f'
+    default-color: '&#FFFFFF'
   prefix:
     text: '&#777777[&#FFB833大喇叭&#777777] '
   name:

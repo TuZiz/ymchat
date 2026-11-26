@@ -451,12 +451,12 @@ public final class PublicChatColorService {
             if (hasGradient()) {
                 return ColorGradientUtil.component(text, gradientColors, gradientStart, gradientLength, formatCodes, hover, click);
             }
-            Component component = Component.text(text).style(RichText.styleOf(stylePrefix()));
+            Component component = RichText.applyStyle(Component.text(text), stylePrefix());
             if (hover != null) {
-                component = component.hoverEvent(HoverEvent.showText(hover));
+                component = RichText.applyHover(component, hover);
             }
             if (click != null) {
-                component = component.clickEvent(click);
+                component = RichText.applyClick(component, click);
             }
             return component;
         }

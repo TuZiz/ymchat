@@ -9,11 +9,14 @@ public record FormatRule(
     String channel,
     String condition,
     int priority,
+    String nameDefaultColor,
     MessageOptions messageOptions,
     List<SectionStyle> prefixVariants,
     List<SectionStyle> nameVariants,
     List<SectionStyle> messageVariants
 ) {
+
+    public static final String FALLBACK_NAME_COLOR = "&#AAAAAA";
 
     public boolean matches(Player player, String channelId) {
         return matchesChannel(channelId) && ConditionEvaluator.evaluate(player, condition);
@@ -45,7 +48,8 @@ public record FormatRule(
             "",
             "~",
             0,
-            new MessageOptions("&f", null, null, null, null, null),
+            FALLBACK_NAME_COLOR,
+            new MessageOptions("&#FFFFFF", null, null, null, null, null),
             List.of(SectionStyle.empty()),
             List.of(SectionStyle.empty()),
             List.of(SectionStyle.messageFallback())

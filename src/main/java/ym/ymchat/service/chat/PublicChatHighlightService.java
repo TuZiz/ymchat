@@ -3,7 +3,10 @@ package ym.ymchat.service.chat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -17,6 +20,7 @@ import ym.ymchat.config.highlight.PublicChatHighlightSettings;
 import ym.ymchat.service.color.ColorCodeUtil;
 import ym.ymchat.service.color.PublicChatColorService;
 import ym.ymchat.service.text.RichText;
+
 public final class PublicChatHighlightService {
 
     private static final Set<String> SYSTEM_HOVER_LABELS = Set.of(
@@ -37,6 +41,8 @@ public final class PublicChatHighlightService {
         "坐标",
         "时间"
     );
+
+    private final ConcurrentMap<PatternCacheKey, Optional<Pattern>> patternCache = new ConcurrentHashMap<>();
 
     public PublicChatColorService.PreparedPublicChatMessage apply(
         PublicChatColorService.PreparedPublicChatMessage message,
@@ -70,6 +76,10 @@ public final class PublicChatHighlightService {
             if (!rule.enabled() || !settings.appliesToChannel(rule.channels(), channelId)) {
                 continue;
             }
+            HighlightStyle style = HighlightStyle.from(rule, order++, text, senderName(sender));
+            if (!style.visibleEffect()) {
+                continue;
+            }
             for (String expression : rule.effectiveMatches()) {
                 Pattern pattern = compileKeywordPattern(rule, expression);
                 if (pattern == null) {
@@ -83,10 +93,7 @@ public final class PublicChatHighlightService {
                     if (rule.wholeWord() && !wholeWord(text, matcher.start(), matcher.end())) {
                         continue;
                     }
-                    HighlightStyle style = HighlightStyle.from(rule, order++, text, senderName(sender));
-                    if (style.visibleEffect()) {
-                        applyMatch(coverage, matcher.start(), matcher.end(), style);
-                    }
+                    applyMatch(coverage, matcher.start(), matcher.end(), style);
                 }
             }
         }
@@ -141,10 +148,15 @@ public final class PublicChatHighlightService {
         if (expression == null || expression.isBlank()) {
             return null;
         }
+        PatternCacheKey key = new PatternCacheKey(expression, flags);
+        return patternCache.computeIfAbsent(key, ignored -> compileUncached(expression, flags)).orElse(null);
+    }
+
+    private Optional<Pattern> compileUncached(String expression, int flags) {
         try {
-            return Pattern.compile(expression, flags);
+            return Optional.of(Pattern.compile(expression, flags));
         } catch (PatternSyntaxException ignored) {
-            return null;
+            return Optional.empty();
         }
     }
 
@@ -309,6 +321,9 @@ public final class PublicChatHighlightService {
                 || hover != null
                 || click != null;
         }
+    }
+
+    private record PatternCacheKey(String expression, int flags) {
     }
 
     private static Component buildHover(List<String> hoverLines, String message, String playerName) {

@@ -11,7 +11,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
-import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -24,7 +23,11 @@ import ym.ymchat.service.platform.PlatformBridge;
 import ym.ymchat.service.text.RichText;
 public final class MentionService {
 
-    private static final Pattern PLAIN_NAME_PATTERN = Pattern.compile("(?<![@A-Za-z0-9_])([A-Za-z0-9_]{1,16})(?![A-Za-z0-9_])");
+    /** Unicode letters/digits also cover CJK, kana and accented player names. */
+    private static final String NAME_CHARACTERS = "\\p{L}\\p{M}\\p{N}_";
+    private static final Pattern PLAIN_NAME_PATTERN = Pattern.compile(
+        "(?<![@" + NAME_CHARACTERS + "])([" + NAME_CHARACTERS + "]{1,16})(?![" + NAME_CHARACTERS + "])"
+    );
 
     private final LanguageService languageService;
 
@@ -60,7 +63,9 @@ public final class MentionService {
         }
 
         String input = visiblePlainText == null ? "" : visiblePlainText;
-        Pattern pattern = Pattern.compile(Pattern.quote(settings.prefix()) + "([A-Za-z0-9_]{1,16})");
+        Pattern pattern = Pattern.compile(
+            Pattern.quote(settings.prefix()) + "([" + NAME_CHARACTERS + "]{1,16})(?![" + NAME_CHARACTERS + "])"
+        );
         Matcher matcher = pattern.matcher(input);
         List<MentionHit> hits = new ArrayList<>();
 
@@ -109,6 +114,37 @@ public final class MentionService {
         return new MentionResult(List.copyOf(names), everyoneMentioned, List.copyOf(highlightRanges));
     }
 
+    public String addPrefixesToPlainNames(String input, MentionSettings settings) {
+        return addPrefixesToPlainNames(
+            input,
+            settings,
+            name -> Bukkit.getOnlinePlayers().stream().anyMatch(player -> player.getName().equalsIgnoreCase(name))
+        );
+    }
+
+    public String addPrefixesToPlainNames(
+        String input,
+        MentionSettings settings,
+        Predicate<String> onlinePlayerLookup
+    ) {
+        String message = input == null ? "" : input;
+        if (!settings.enabled() || !settings.matchPlainNames() || settings.prefix() == null || settings.prefix().isBlank()) {
+            return message;
+        }
+
+        Matcher matcher = PLAIN_NAME_PATTERN.matcher(message);
+        StringBuilder result = new StringBuilder();
+        while (matcher.find()) {
+            String token = matcher.group(1);
+            if (prefixedAt(message, matcher.start(1), settings.prefix()) || !onlinePlayerLookup.test(token)) {
+                continue;
+            }
+            matcher.appendReplacement(result, Matcher.quoteReplacement(settings.prefix() + token));
+        }
+        matcher.appendTail(result);
+        return result.toString();
+    }
+
     private boolean prefixedAt(String input, int tokenStart, String prefix) {
         if (input == null || prefix == null || prefix.isBlank() || tokenStart < prefix.length()) {
             return false;
@@ -141,7 +177,7 @@ public final class MentionService {
             return message.toComponent();
         }
 
-        TextColor highlightColor = RichText.styleOf(settings.highlightColor()).color();
+        String highlightColor = RichText.colorValue(settings.highlightColor());
         if (highlightColor == null) {
             return message.toComponent();
         }
@@ -222,7 +258,7 @@ public final class MentionService {
         PublicChatColorService.TextSpan span,
         int start,
         int end,
-        TextColor highlightColor
+        String highlightColor
     ) {
         if (end <= start) {
             return;
@@ -234,8 +270,8 @@ public final class MentionService {
         }
         String stylePrefix = highlightColor == null
             ? span.stylePrefix()
-            : highlightPrefix(span, highlightColor.asHexString());
-        builder.append(Component.text(text).style(RichText.styleOf(stylePrefix)));
+            : highlightPrefix(span, highlightColor);
+        builder.append(RichText.applyStyle(Component.text(text), stylePrefix));
     }
 
     private String highlightPrefix(PublicChatColorService.TextSpan span, String color) {

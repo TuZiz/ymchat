@@ -5,6 +5,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -86,15 +88,20 @@ public final class FilterCloudWordService implements AutoCloseable {
                 .timeout(Duration.ofSeconds(15))
                 .GET()
                 .build();
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<InputStream> response = httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream());
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                response.body().close();
                 logWarning("Failed to refresh filter cloud words, HTTP " + response.statusCode() + ": " + settings.url());
                 return;
             }
-            String body = response.body();
-            if (body.length() > MAX_RESPONSE_BYTES) {
-                logWarning("Filter cloud response is too large, ignored: " + settings.url());
-                return;
+            String body;
+            try (InputStream stream = response.body()) {
+                byte[] bytes = stream.readNBytes(MAX_RESPONSE_BYTES + 1);
+                if (bytes.length > MAX_RESPONSE_BYTES) {
+                    logWarning("Filter cloud response is too large, ignored: " + settings.url());
+                    return;
+                }
+                body = new String(bytes, StandardCharsets.UTF_8);
             }
 
             List<String> parsed = parseStringArray(body, settings.arrayPath());

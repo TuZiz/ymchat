@@ -6,8 +6,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
-import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import ym.ymchat.config.highlight.PublicChatHighlightSettings;
 import ym.ymchat.service.chat.PublicChatHighlightService;
 import ym.ymchat.service.color.ColorCodeUtil;
@@ -165,15 +163,20 @@ final class CrossServerMessageHighlighter {
 
         private FlattenState merge(Component component) {
             String mergedColor = colorValue;
-            TextColor color = component.color();
+            String color = ym.ymchat.service.text.RichText.componentColorValue(component);
             if (color != null) {
-                String normalized = ColorCodeUtil.normalizeBaseColorValue(color.asHexString());
+                String normalized = ColorCodeUtil.normalizeBaseColorValue(color);
                 if (normalized != null) {
                     mergedColor = normalized;
                 }
             }
 
-            HoverEvent<?> hoverEvent = component.hoverEvent();
+            HoverEvent<?> hoverEvent;
+            try {
+                hoverEvent = component.hoverEvent();
+            } catch (LinkageError | RuntimeException ignored) {
+                hoverEvent = null;
+            }
             Component mergedHover = hover;
             boolean unsupportedHover = unsupported;
             if (hoverEvent != null) {
@@ -184,14 +187,20 @@ final class CrossServerMessageHighlighter {
                 }
             }
 
-            ClickEvent mergedClick = component.clickEvent() == null ? click : component.clickEvent();
+            ClickEvent componentClick;
+            try {
+                componentClick = component.clickEvent();
+            } catch (LinkageError | RuntimeException ignored) {
+                componentClick = null;
+            }
+            ClickEvent mergedClick = componentClick == null ? click : componentClick;
             return new FlattenState(
                 mergedColor,
-                mergeDecoration(component, TextDecoration.OBFUSCATED, obfuscated),
-                mergeDecoration(component, TextDecoration.BOLD, bold),
-                mergeDecoration(component, TextDecoration.STRIKETHROUGH, strikethrough),
-                mergeDecoration(component, TextDecoration.UNDERLINED, underlined),
-                mergeDecoration(component, TextDecoration.ITALIC, italic),
+                mergeDecoration(component, "OBFUSCATED", obfuscated),
+                mergeDecoration(component, "BOLD", bold),
+                mergeDecoration(component, "STRIKETHROUGH", strikethrough),
+                mergeDecoration(component, "UNDERLINED", underlined),
+                mergeDecoration(component, "ITALIC", italic),
                 mergedHover,
                 mergedClick,
                 unsupportedHover
@@ -218,11 +227,11 @@ final class CrossServerMessageHighlighter {
             return builder.toString();
         }
 
-        private static boolean mergeDecoration(Component component, TextDecoration decoration, boolean inherited) {
-            return switch (component.decoration(decoration)) {
-                case TRUE -> true;
-                case FALSE -> false;
-                case NOT_SET -> inherited;
+        private static boolean mergeDecoration(Component component, String decoration, boolean inherited) {
+            return switch (ym.ymchat.service.text.RichText.decorationState(component, decoration)) {
+                case "TRUE" -> true;
+                case "FALSE" -> false;
+                default -> inherited;
             };
         }
     }

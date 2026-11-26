@@ -1,5 +1,6 @@
 package ym.ymchat.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -8,10 +9,12 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 import ym.ymchat.config.showcase.ItemShowcaseSettings;
+import ym.ymchat.service.color.ColorGradientUtil;
 import ym.ymchat.service.showcase.ItemShowcaseService;
 import ym.ymchat.service.showcase.PreparedShowcase;
 import ym.ymchat.service.showcase.ShowcaseSource;
@@ -46,6 +49,64 @@ class ItemShowcaseServiceTest {
         assertTrue(prepared.ready());
         assertTrue(serialized.contains("ITEM"));
         assertTrue(serialized.contains(":i:"));
+    }
+
+    @Test
+    void replacesItemTokenSplitAcrossGradientComponents() {
+        ItemShowcaseService service = new ItemShowcaseService();
+        String message = "look [i] and [i]";
+        PreparedShowcase prepared = service.prepare(
+            source(
+                permission -> true,
+                new ItemStack(Material.DIAMOND, 3),
+                new ItemStack[36],
+                new ItemStack[4],
+                null,
+                new ItemStack[27]
+            ),
+            message,
+            settings(0L),
+            1000L
+        );
+        Component gradientMessage = ColorGradientUtil.component(
+            message,
+            List.of("#FF0000", "#00FF00"),
+            0,
+            message.length(),
+            "",
+            null,
+            null
+        );
+
+        Component replaced = service.apply(gradientMessage, prepared);
+
+        assertTrue(prepared.ready());
+        assertEquals("look ITEM and [i]", PlainTextComponentSerializer.plainText().serialize(replaced));
+    }
+
+    @Test
+    void itemTokenCreatesClickablePreviewCommand() {
+        ItemShowcaseService service = new ItemShowcaseService(
+            new FixedSnapshotGateway("item-snapshot", "inv-snapshot", "ec-snapshot")
+        );
+        PreparedShowcase prepared = service.prepare(
+            source(
+                permission -> true,
+                new ItemStack(Material.DIAMOND, 3),
+                new ItemStack[36],
+                new ItemStack[4],
+                null,
+                new ItemStack[27]
+            ),
+            "show [i]",
+            settings(0L),
+            1000L
+        );
+
+        String json = GsonComponentSerializer.gson().serialize(service.apply(Component.text("show [i]"), prepared));
+
+        assertTrue(prepared.ready());
+        assertTrue(json.contains("/ymchat showcase open item item-snapshot"));
     }
 
     @Test
@@ -282,7 +343,16 @@ class ItemShowcaseServiceTest {
         }
     }
 
-    private record FixedSnapshotGateway(String inventoryId, String enderChestId) implements SnapshotGateway {
+    private record FixedSnapshotGateway(String itemId, String inventoryId, String enderChestId) implements SnapshotGateway {
+
+        private FixedSnapshotGateway(String inventoryId, String enderChestId) {
+            this("item-snapshot", inventoryId, enderChestId);
+        }
+
+        @Override
+        public String createItemSnapshot(ShowcaseSource source, long now) {
+            return itemId;
+        }
 
         @Override
         public String createInventorySnapshot(ShowcaseSource source, long now) {

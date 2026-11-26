@@ -14,7 +14,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -24,9 +23,9 @@ import ym.ymchat.config.crossserver.CrossServerLogSettings;
 
 import ym.ymchat.service.language.LanguageService;
 import ym.ymchat.service.text.RichText;
+import ym.ymchat.service.text.ComponentTextCodec;
 public final class CrossServerLogService {
 
-    private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
     private static final Map<String, String> SUPPORTED_KEYS = Map.ofEntries(
         Map.entry("player", "player"),
         Map.entry("channel", "channel"),
@@ -75,7 +74,7 @@ public final class CrossServerLogService {
             return true;
         }
 
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> runQuery(sender, parseResult.query(), settings));
+        plugin.getPlatformBridge().runAsync(() -> runQuery(sender, parseResult.query(), settings));
         return true;
     }
 
@@ -90,17 +89,17 @@ public final class CrossServerLogService {
                 });
                 return;
             }
-            Bukkit.getScheduler().runTask(plugin, () -> sendConsoleResults(sender, parsedQuery, result, settings));
+            plugin.getPlatformBridge().runGlobal(() -> sendConsoleResults(sender, parsedQuery, result, settings));
         } catch (IllegalStateException exception) {
-            Bukkit.getScheduler().runTask(plugin, () -> CommandMessages.sendKey(plugin, sender, "commands.ymchat.logs.unavailable"));
+            plugin.getPlatformBridge().runGlobal(() -> CommandMessages.sendKey(plugin, sender, "commands.ymchat.logs.unavailable"));
         } catch (Exception exception) {
             plugin.getLogger().warning("Failed to query cross-server logs: " + exception.getMessage());
-            Bukkit.getScheduler().runTask(plugin, () -> CommandMessages.sendKey(plugin, sender, "commands.ymchat.logs.query-failed"));
+            plugin.getPlatformBridge().runGlobal(() -> CommandMessages.sendKey(plugin, sender, "commands.ymchat.logs.query-failed"));
         }
     }
 
     private void sendPlayerResults(Player player, ParsedQuery parsedQuery, CrossServerChatService.LogQueryResult result, CrossServerLogSettings settings) {
-        player.sendMessage(buildHeader(parsedQuery, result, settings));
+        plugin.getPlatformBridge().sendMessage(player, buildHeader(parsedQuery, result, settings));
         if (result.entries().isEmpty()) {
             CommandMessages.sendKey(plugin, player, "commands.ymchat.logs.no-results");
             return;
@@ -112,13 +111,13 @@ public final class CrossServerLogService {
     }
 
     private void sendConsoleResults(CommandSender sender, ParsedQuery parsedQuery, CrossServerChatService.LogQueryResult result, CrossServerLogSettings settings) {
-        CommandMessages.send(sender, PLAIN.serialize(buildHeader(parsedQuery, result, settings)));
+        CommandMessages.send(sender, ComponentTextCodec.toPlainText(buildHeader(parsedQuery, result, settings)));
         if (result.entries().isEmpty()) {
             CommandMessages.sendKey(plugin, sender, "commands.ymchat.logs.no-results");
             return;
         }
         for (CrossServerChatService.LogEntry entry : result.entries()) {
-            CommandMessages.send(sender, PLAIN.serialize(buildLine(entry, settings)));
+            CommandMessages.send(sender, ComponentTextCodec.toPlainText(buildLine(entry, settings)));
         }
         CommandMessages.send(sender, buildConsoleFooter(parsedQuery, result, settings));
     }
@@ -144,8 +143,10 @@ public final class CrossServerLogService {
         Component hover = RichText.deserialize(String.join("\n", replacePlaceholders(settings.hoverFormat(), placeholders)));
         String copiedText = buildCopiedText(entry, formatter);
         Component line = buildTemplateWithMessage(settings.lineFormat(), placeholders, entry.plainText());
-        return line.hoverEvent(HoverEvent.showText(hover))
-            .clickEvent(ClickEvent.copyToClipboard(copiedText));
+        return RichText.applyClick(
+            RichText.applyHover(line, hover),
+            ClickEvent.copyToClipboard(copiedText)
+        );
     }
 
     Component buildFooter(ParsedQuery parsedQuery, CrossServerChatService.LogQueryResult result, CrossServerLogSettings settings) {
@@ -219,7 +220,7 @@ public final class CrossServerLogService {
             if (tokenIndex > cursor) {
                 builder.append(RichText.deserialize(resolved.substring(cursor, tokenIndex)));
             }
-            builder.append(Component.text(message == null ? "" : message).style(RichText.styleOf("&f")));
+            builder.append(RichText.applyStyle(Component.text(message == null ? "" : message), "&f"));
             cursor = tokenIndex + "%message%".length();
         }
         return builder.build();
@@ -233,8 +234,10 @@ public final class CrossServerLogService {
         if (!enabled) {
             return component;
         }
-        return component.clickEvent(ClickEvent.suggestCommand(command))
-            .hoverEvent(HoverEvent.showText(RichText.deserialize(plugin.getLanguageService().get("commands.ymchat.logs.pagination.hover"))));
+        return RichText.applyHover(
+            RichText.applyClick(component, ClickEvent.suggestCommand(command)),
+            RichText.deserialize(plugin.getLanguageService().get("commands.ymchat.logs.pagination.hover"))
+        );
     }
 
     private String buildCopiedText(CrossServerChatService.LogEntry entry, DateTimeFormatter formatter) {

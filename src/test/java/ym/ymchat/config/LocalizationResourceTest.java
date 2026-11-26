@@ -1,5 +1,6 @@
 package ym.ymchat.config;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -260,19 +261,22 @@ class LocalizationResourceTest {
             "colors.yml must define Color-Chat settings");
         assertTrue(colors.isConfigurationSection("Name-Color"),
             "colors.yml must define Name-Color settings");
-        assertTrue(!colors.getMapList("Colors.rgb-colors").isEmpty(),
+        List<Map<?, ?>> sharedColors = colors.getMapList("Colors.rgb-colors");
+        assertTrue(!sharedColors.isEmpty(),
             "colors.yml must define shared fixed colors");
         for (String id : List.of("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f")) {
-            var color = colors.getMapList("Colors.rgb-colors").stream()
+            var color = sharedColors.stream()
                 .filter(entry -> id.equals(String.valueOf(entry.get("id"))))
                 .findFirst();
             assertTrue(color.isPresent(), () -> "colors.yml must include default color id " + id);
             assertTrue(("&" + id).equals(color.get().get("value")),
                 () -> "default color " + id + " must use legacy value &" + id);
-            assertTrue(("ymchat.color." + id).equals(color.get().get("chat-permission")),
-                () -> "default chat color " + id + " must use ymchat.color." + id);
-            assertTrue(("ymchat.namecolor." + id).equals(color.get().get("name-permission")),
-                () -> "default name color " + id + " must use ymchat.namecolor." + id);
+        }
+        for (Map<?, ?> color : sharedColors) {
+            assertFalse(color.containsKey("chat-permission"),
+                () -> "colors.yml must derive chat permission from id: " + color.get("id"));
+            assertFalse(color.containsKey("name-permission"),
+                () -> "colors.yml must derive name permission from id: " + color.get("id"));
         }
     }
 
@@ -282,8 +286,9 @@ class LocalizationResourceTest {
         YamlConfiguration colors = load("colors.yml");
         Set<String> fixedColorPermissions = new TreeSet<>();
         for (Map<?, ?> color : colors.getMapList("Colors.rgb-colors")) {
-            addPermission(fixedColorPermissions, color.get("chat-permission"));
-            addPermission(fixedColorPermissions, color.get("name-permission"));
+            String id = String.valueOf(color.get("id"));
+            fixedColorPermissions.add("ymchat.color." + id);
+            fixedColorPermissions.add("ymchat.namecolor." + id);
         }
 
         List<String> declared = fixedColorPermissions.stream()
@@ -325,10 +330,23 @@ class LocalizationResourceTest {
     }
 
     @Test
-    void defaultResourcesDoNotShipColorMenuGui() {
-        Path colorGui = RESOURCES.resolve("gui/main.yml");
+    void defaultResourcesShipNativeColorMenuGui() throws IOException {
+        Path colorGui = RESOURCES.resolve("gui/color-menu.yml");
 
-        assertTrue(!Files.exists(colorGui), () -> "Default resources must not ship the removed color GUI: " + colorGui);
+        assertTrue(Files.isRegularFile(colorGui), () -> "Default resources must ship the native color GUI: " + colorGui);
+        YamlConfiguration configuration = load(colorGui);
+        assertTrue(configuration.getStringList("Color-Ids").size() == 43);
+        assertTrue(configuration.getInt("Price-Tiers.Legacy") == 580);
+        assertTrue(configuration.getInt("Price-Tiers.RGB") == 780);
+        assertTrue(configuration.getInt("Price-Tiers.Gradient") == 980);
+        assertTrue(configuration.getInt("Prices.rainbow") == 1280);
+        assertTrue(configuration.contains("Titles.shop.chat"));
+        assertTrue(configuration.getStringList("Shape").size() >= 1);
+        assertTrue(configuration.contains("Key-Bindings.v"));
+        assertTrue(configuration.contains("Buttons.Reset"));
+        assertFalse(configuration.contains("Buttons.Switch-Scope"));
+        assertFalse(configuration.contains("Buttons.Shop"));
+        assertFalse(configuration.contains("Buttons.Wardrobe"));
     }
 
     @Test
@@ -446,12 +464,6 @@ class LocalizationResourceTest {
         Matcher matcher = LANG_REFERENCE.matcher(value == null ? "" : value.trim());
         if (matcher.matches()) {
             references.add(matcher.group(1));
-        }
-    }
-
-    private void addPermission(Set<String> permissions, Object value) {
-        if (value != null && !value.toString().isBlank()) {
-            permissions.add(value.toString());
         }
     }
 

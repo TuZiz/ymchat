@@ -5,6 +5,8 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -15,8 +17,10 @@ import ym.ymchat.config.chat.ChatChannel;
 import ym.ymchat.config.color.ColorPreset;
 import ym.ymchat.config.color.FixedColorSettings;
 import ym.ymchat.service.color.ColorScope;
+import ym.ymchat.service.color.ColorMenuService;
 import ym.ymchat.service.color.PlayerColorPreference;
 import ym.ymchat.service.color.PlayerColorService;
+import ym.ymchat.service.chat.ChatMuteService;
 
 public final class YmChatCommand implements CommandExecutor, TabCompleter {
 
@@ -30,6 +34,8 @@ public final class YmChatCommand implements CommandExecutor, TabCompleter {
     private static final String NAME_COLOR_ZH = "\u540d\u5b57\u989c\u8272";
     private static final String MEGAPHONE_ZH = "\u5587\u53ed";
     private static final String LOGS_ZH = "\u65e5\u5fd7";
+    private static final String MUTE_ZH = "\u7981\u8a00";
+    private static final String UNMUTE_ZH = "\u89e3\u7981\u8a00";
 
     private static final List<String> SUBCOMMANDS_LEGACY = List.of(
         "reload",
@@ -41,10 +47,12 @@ public final class YmChatCommand implements CommandExecutor, TabCompleter {
         "color",
         "namecolor",
         "megaphone",
-        "logs"
+        "logs",
+        "mute",
+        "unmute"
     );
     private static final List<String> DEBUG_ACTIONS_LEGACY = List.of("on", "off");
-    private static final List<String> COLOR_ACTIONS_LEGACY = List.of("off", "reset");
+    private static final List<String> COLOR_ACTIONS_LEGACY = List.of("shop", "warehouse", "gui", "off", "reset");
     private static final List<String> LOG_KEYS_LEGACY = List.of("help", "player:", "channel:", "keyword:", "since:", "page:", "limit:");
 
     private final YmChatPlugin plugin;
@@ -93,6 +101,12 @@ public final class YmChatCommand implements CommandExecutor, TabCompleter {
         }
         if (matches(sub, "logs", LOGS_ZH)) {
             return handleLogs(sender, args);
+        }
+        if (matches(sub, "mute", MUTE_ZH)) {
+            return handleMute(sender, args);
+        }
+        if (matches(sub, "unmute", UNMUTE_ZH)) {
+            return handleUnmute(sender, args);
         }
         if (matches(sub, "showcase")) {
             return handleShowcase(sender, args);
@@ -202,7 +216,7 @@ public final class YmChatCommand implements CommandExecutor, TabCompleter {
             ColorScope.CHAT,
             plugin.getChatConfig().colorChatSettings().fixedSettings(),
             "commands.ymchat.color",
-            "&f"
+            PlayerColorService.DEFAULT_CHAT_COLOR
         );
     }
 
@@ -213,7 +227,9 @@ public final class YmChatCommand implements CommandExecutor, TabCompleter {
             ColorScope.NAME,
             plugin.getChatConfig().nameColorSettings(),
             "commands.ymchat.namecolor",
-            "&f"
+            sender instanceof Player player
+                ? plugin.getChatConfig().defaultNameColor(player)
+                : PlayerColorService.DEFAULT_NAME_COLOR
         );
     }
 
@@ -246,10 +262,12 @@ public final class YmChatCommand implements CommandExecutor, TabCompleter {
         }
 
         String action = normalize(args[1]);
-        if (matches(action, "gui", "\u83dc\u5355")) {
-            CommandMessages.sendKey(plugin, player, messageRoot + ".menu-removed");
-            CommandMessages.sendKey(plugin, player, messageRoot + ".usage");
-            sendColorOverview(player, scope, fixedSettings, messageRoot, defaultColor);
+        if (matches(action, "gui", "warehouse", "wardrobe", "\u83dc\u5355", "\u4ed3\u5e93")) {
+            plugin.getColorMenuService().open(player, scope, ColorMenuService.View.WARDROBE);
+            return true;
+        }
+        if (matches(action, "shop", "store", "\u5546\u5e97")) {
+            plugin.getColorMenuService().open(player, scope, ColorMenuService.View.SHOP);
             return true;
         }
 
@@ -285,6 +303,101 @@ public final class YmChatCommand implements CommandExecutor, TabCompleter {
     private boolean handleLogs(CommandSender sender, String[] args) {
         String[] logArgs = args.length <= 1 ? new String[0] : Arrays.copyOfRange(args, 1, args.length);
         return plugin.getCrossServerLogService().handleLogs(sender, logArgs);
+    }
+
+    private boolean handleMute(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("ymchat.moderation.mute")) {
+            CommandMessages.sendKey(plugin, sender, "commands.ymchat.moderation.no-permission");
+            return true;
+        }
+        if (args.length < 3) {
+            CommandMessages.sendKey(plugin, sender, "commands.ymchat.moderation.mute-usage");
+            return true;
+        }
+        Player target = Bukkit.getPlayerExact(args[1]);
+        if (target == null || !target.isOnline()) {
+            CommandMessages.sendKey(plugin, sender, "commands.ymchat.moderation.target-offline", "player", args[1]);
+            return true;
+        }
+        long durationMillis = parseDurationMillis(args[2]);
+        if (durationMillis <= 0) {
+            CommandMessages.sendKey(plugin, sender, "commands.ymchat.moderation.invalid-duration", "duration", args[2]);
+            return true;
+        }
+        String reason = args.length > 3 ? String.join(" ", Arrays.copyOfRange(args, 3, args.length)) : "";
+        ChatMuteService.MuteEntry entry = plugin.getChatMuteService().mute(
+            target.getUniqueId(), target.getName(), durationMillis, reason, sender.getName()
+        );
+        CommandMessages.sendKey(
+            plugin,
+            sender,
+            "commands.ymchat.moderation.mute-success",
+            "player", target.getName(),
+            "duration", args[2],
+            "reason", reason.isBlank() ? plugin.getLanguageService().get("common.none") : reason
+        );
+        CommandMessages.sendKey(
+            plugin,
+            target,
+            "commands.ymchat.moderation.muted-notify",
+            "remaining", ChatMuteService.formatRemaining(entry.untilEpochMillis()),
+            "reason", reason.isBlank() ? plugin.getLanguageService().get("common.none") : reason
+        );
+        return true;
+    }
+
+    private boolean handleUnmute(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("ymchat.moderation.mute")) {
+            CommandMessages.sendKey(plugin, sender, "commands.ymchat.moderation.no-permission");
+            return true;
+        }
+        if (args.length < 2) {
+            CommandMessages.sendKey(plugin, sender, "commands.ymchat.moderation.unmute-usage");
+            return true;
+        }
+        Player target = Bukkit.getPlayerExact(args[1]);
+        UUID targetId = target == null
+            ? plugin.getChatMuteService().findByName(args[1]).map(ChatMuteService.MuteEntry::playerId).orElse(null)
+            : target.getUniqueId();
+        if (targetId == null) {
+            CommandMessages.sendKey(plugin, sender, "commands.ymchat.moderation.not-muted", "player", args[1]);
+            return true;
+        }
+        if (!plugin.getChatMuteService().unmute(targetId)) {
+            CommandMessages.sendKey(plugin, sender, "commands.ymchat.moderation.not-muted", "player", args[1]);
+            return true;
+        }
+        String targetName = target == null ? args[1] : target.getName();
+        CommandMessages.sendKey(plugin, sender, "commands.ymchat.moderation.unmute-success", "player", targetName);
+        if (target != null) {
+            CommandMessages.sendKey(plugin, target, "commands.ymchat.moderation.unmuted-notify");
+        }
+        return true;
+    }
+
+    private long parseDurationMillis(String input) {
+        if (input == null || input.isBlank()) {
+            return -1L;
+        }
+        String normalized = input.trim().toLowerCase(Locale.ROOT);
+        long multiplier = 1000L;
+        if (normalized.endsWith("m")) {
+            multiplier = 60_000L;
+        } else if (normalized.endsWith("h")) {
+            multiplier = 3_600_000L;
+        } else if (normalized.endsWith("d")) {
+            multiplier = 86_400_000L;
+        } else if (normalized.endsWith("s")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        if (normalized.endsWith("m") || normalized.endsWith("h") || normalized.endsWith("d")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        try {
+            return Math.multiplyExact(Long.parseLong(normalized), multiplier);
+        } catch (NumberFormatException | ArithmeticException exception) {
+            return -1L;
+        }
     }
 
     private boolean handleShowcase(CommandSender sender, String[] args) {
@@ -475,12 +588,18 @@ public final class YmChatCommand implements CommandExecutor, TabCompleter {
             }
             return filter(LOG_KEYS_LEGACY.subList(1, LOG_KEYS_LEGACY.size()), current);
         }
+        if (args.length == 2 && matches(normalize(args[0]), "mute", MUTE_ZH)) {
+            return filter(Bukkit.getOnlinePlayers().stream().map(Player::getName).sorted(String::compareToIgnoreCase).toList(), args[1]);
+        }
+        if (args.length == 2 && matches(normalize(args[0]), "unmute", UNMUTE_ZH)) {
+            return filter(Bukkit.getOnlinePlayers().stream().map(Player::getName).sorted(String::compareToIgnoreCase).toList(), args[1]);
+        }
         if ("showcase".equalsIgnoreCase(args[0])) {
             if (args.length == 2) {
                 return filter(List.of("open"), args[1]);
             }
             if (args.length == 3 && "open".equalsIgnoreCase(args[1])) {
-                return filter(List.of("inventory", "ender-chest"), args[2]);
+                return filter(List.of("item", "inventory", "ender-chest"), args[2]);
             }
         }
         return List.of();

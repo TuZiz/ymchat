@@ -72,6 +72,21 @@ class MentionServiceTest {
     }
 
     @Test
+    void extractsUnicodePlayerNamesFromPrefixedMentions() {
+        MentionSettings settings = MentionSettings.defaults();
+
+        MentionService.MentionResult result = mentionService.extractMentions(
+            "你好 @玩家一号 和 @日本語",
+            settings,
+            name -> name.equals("玩家一号") || name.equals("日本語"),
+            false
+        );
+
+        assertEquals(List.of("玩家一号", "日本語"), result.mentionedNames());
+        assertEquals(2, result.highlightRanges().size());
+    }
+
+    @Test
     void canDisablePlainOnlinePlayerNameMentions() {
         MentionSettings settings = new MentionSettings(true, "@", "&b", "ENTITY_EXPERIENCE_ORB_PICKUP", true, true, "ymchat.mention.everyone", "all", false);
 
@@ -84,5 +99,67 @@ class MentionServiceTest {
 
         assertTrue(result.mentionedNames().isEmpty());
         assertTrue(result.highlightRanges().isEmpty());
+    }
+
+    @Test
+    void addsConfiguredPrefixToPlainOnlinePlayerNames() {
+        MentionSettings settings = MentionSettings.defaults();
+
+        String result = mentionService.addPrefixesToPlainNames(
+            "Tu_Zi 你发条信息看看 Bob",
+            settings,
+            name -> name.equalsIgnoreCase("Tu_Zi") || name.equalsIgnoreCase("Bob")
+        );
+
+        assertEquals("@Tu_Zi 你发条信息看看 @Bob", result);
+    }
+
+    @Test
+    void addsConfiguredPrefixToUnicodePlainOnlinePlayerNames() {
+        MentionSettings settings = MentionSettings.defaults();
+
+        String result = mentionService.addPrefixesToPlainNames(
+            "玩家一号 日本語",
+            settings,
+            name -> name.equals("玩家一号") || name.equals("日本語")
+        );
+
+        assertEquals("@玩家一号 @日本語", result);
+    }
+
+    @Test
+    void doesNotDuplicateExistingMentionPrefix() {
+        MentionSettings settings = MentionSettings.defaults();
+
+        String result = mentionService.addPrefixesToPlainNames(
+            "@Alice Alice",
+            settings,
+            name -> name.equalsIgnoreCase("Alice")
+        );
+
+        assertEquals("@Alice @Alice", result);
+    }
+
+    @Test
+    void keepsPlainNamesWhenAutomaticMatchingIsDisabled() {
+        MentionSettings settings = new MentionSettings(
+            true,
+            "@",
+            "&b",
+            "ENTITY_EXPERIENCE_ORB_PICKUP",
+            true,
+            true,
+            "ymchat.mention.everyone",
+            "all",
+            false
+        );
+
+        String result = mentionService.addPrefixesToPlainNames(
+            "Alice",
+            settings,
+            name -> true
+        );
+
+        assertEquals("Alice", result);
     }
 }

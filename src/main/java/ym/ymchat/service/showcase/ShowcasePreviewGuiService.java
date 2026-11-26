@@ -18,6 +18,8 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import ym.ymchat.YmChatPlugin;
+import ym.ymchat.config.showcase.ItemShowcaseLayout;
+import ym.ymchat.config.showcase.ItemShowcaseLayoutLoader;
 import ym.ymchat.config.showcase.ShowcasePreviewLayout;
 import ym.ymchat.config.showcase.ShowcasePreviewLayout.GuiButtonConfig;
 import ym.ymchat.config.showcase.ShowcasePreviewLayout.StaticItemConfig;
@@ -34,17 +36,27 @@ public final class ShowcasePreviewGuiService {
     private final YmChatPlugin plugin;
     private final File layoutFile;
     private final ShowcasePreviewLayoutLoader layoutLoader;
+    private final File itemLayoutFile;
+    private final ItemShowcaseLayoutLoader itemLayoutLoader;
     private ShowcasePreviewLayout layout;
+    private ItemShowcaseLayout itemLayout;
 
     public ShowcasePreviewGuiService(YmChatPlugin plugin) {
         this.plugin = plugin;
         this.layoutFile = new File(plugin.getDataFolder(), "gui/showcase-preview.yml");
         this.layoutLoader = new ShowcasePreviewLayoutLoader();
+        this.itemLayoutFile = new File(plugin.getDataFolder(), "gui/item-showcase.yml");
+        this.itemLayoutLoader = new ItemShowcaseLayoutLoader();
         this.layout = ShowcasePreviewLayout.defaults();
+        this.itemLayout = ItemShowcaseLayout.defaults();
     }
 
     public void reloadLayout() {
         this.layout = layoutLoader.load(YamlConfiguration.loadConfiguration(layoutFile), plugin.getLanguageService());
+        this.itemLayout = itemLayoutLoader.load(
+            YamlConfiguration.loadConfiguration(itemLayoutFile),
+            plugin.getLanguageService()
+        );
     }
 
     public boolean isPreviewMenu(Inventory inventory) {
@@ -66,6 +78,32 @@ public final class ShowcasePreviewGuiService {
         ShowcaseSnapshotCodec.InventoryPayload payload
     ) {
         open(viewer, currentLayout().inventory(), snapshot, inventoryContent(payload));
+    }
+
+    public void openItem(Player viewer, ShowcaseStoredSnapshot snapshot, ItemStack item) {
+        if (item == null || item.getType() == Material.AIR) {
+            return;
+        }
+        ItemShowcaseLayout current = currentItemLayout();
+        ShowcasePreviewHolder holder = new ShowcasePreviewHolder(-1);
+        Inventory inventory = Bukkit.createInventory(
+            holder,
+            current.size(),
+            RichText.toLegacySectionString(applyPlaceholders(current.title(), snapshot))
+        );
+        holder.setInventory(inventory);
+
+        for (ItemShowcaseLayout.StaticItemConfig staticItem : current.staticItems()) {
+            setItemIfValid(inventory, staticItem.slot(), buildItem(
+                staticItem.material(),
+                staticItem.name(),
+                staticItem.lore(),
+                false,
+                snapshot
+            ));
+        }
+        setItemIfValid(inventory, current.itemSlot(), item.clone());
+        viewer.openInventory(inventory);
     }
 
     public void openEnderChest(
@@ -170,6 +208,10 @@ public final class ShowcasePreviewGuiService {
         return layout == null ? ShowcasePreviewLayout.defaults() : layout;
     }
 
+    private ItemShowcaseLayout currentItemLayout() {
+        return itemLayout == null ? ItemShowcaseLayout.defaults() : itemLayout;
+    }
+
     private void setItemIfValid(Inventory inventory, int slot, ItemStack item) {
         if (slot < 0 || slot >= inventory.getSize() || item == null) {
             return;
@@ -189,7 +231,7 @@ public final class ShowcasePreviewGuiService {
             meta.setLore(lore.stream().map(line -> RichText.toLegacySectionString(applyPlaceholders(line, snapshot))).toList());
         }
         if (highlighted) {
-            meta.addEnchant(Enchantment.UNBREAKING, 1, true);
+            meta.addEnchant(Enchantment.DURABILITY, 1, true);
             meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
         }
         item.setItemMeta(meta);

@@ -24,6 +24,8 @@ commands:
       - ' &#777777▪ &#FFD700/ymchat megaphone <chat|title|bossbar> <内容> &#B0B0B0使用大喇叭全服喊话'
       - ' &#777777▪ &#FFD700/ymchat megaphone <give|take> <玩家> <数量> &#B0B0B0管理大喇叭次数'
       - ' &#777777▪ &#FFD700/ymchat logs [player:<玩家>] [channel:<频道>] [keyword:<内容>] [since:<1h|24h|7d>] [page:<页>] [limit:<数量>] &#B0B0B0检索跨服聊天记录'
+      - ' &#777777▪ &#FFD700/ymchat mute <玩家> <时长> [原因] &#B0B0B0临时禁言玩家'
+      - ' &#777777▪ &#FFD700/ymchat unmute <玩家> &#B0B0B0解除临时禁言'
       - ' &#777777▪ &#FFD700/展示 &#B0B0B0展示主手物品到当前频道'
       - ' &#777777▪ &#FFD700[物品] [背包] [末影箱] [坐标] &#B0B0B0在聊天中展示相应内容'
     reload:
@@ -65,8 +67,7 @@ commands:
       only-player: '&#FF6B6B✖ 只有玩家可以管理聊天颜色。'
       fixed-disabled: '&#FF6B6B✖ 固定聊天颜色功能已关闭。'
       no-permission: '&#FF6B6B✖ 你没有权限管理聊天颜色。'
-      usage: '&#FFD700ℹ 用法: /ymchat color <颜色标识|off|reset>'
-      menu-removed: '&#FFD700ℹ 颜色菜单已移除，请使用指令切换聊天颜色。'
+      usage: '&#FFD700ℹ 用法: /ymchat 颜色 <商店|仓库|颜色标识|关闭|重置>'
       'off': '&#FFD700ℹ 已关闭固定公共聊天颜色。'
       reset: '&#FFD700ℹ 已清除保存的固定颜色，将重新使用规则默认颜色。'
       no-permission-legacy: '&#FF6B6B✖ 你没有权限使用颜色 &#FFFFFF%color%&#FF6B6B。'
@@ -94,8 +95,7 @@ commands:
       only-player: '&#FF6B6B✖ 只有玩家可以管理名字颜色。'
       fixed-disabled: '&#FF6B6B✖ 固定名字颜色功能已关闭。'
       no-permission: '&#FF6B6B✖ 你没有权限管理名字颜色。'
-      usage: '&#FFD700ℹ 用法: /ymchat namecolor <颜色标识|off|reset>'
-      menu-removed: '&#FFD700ℹ 颜色菜单已移除，请使用指令切换名字颜色。'
+      usage: '&#FFD700ℹ 用法: /ymchat 名字颜色 <商店|仓库|颜色标识|关闭|重置>'
       'off': '&#FFD700ℹ 已关闭固定名字颜色。'
       reset: '&#FFD700ℹ 已清除保存的名字颜色，将重新使用默认名字颜色。'
       no-permission-legacy: '&#FF6B6B✖ 你没有权限使用名字颜色 &#FFFFFF%color%&#FF6B6B。'
@@ -119,6 +119,13 @@ commands:
         preset: '彩色预设:%value%'
         rgb: '颜色:%value%'
         'off': '已关闭'
+    color-menu:
+      selected: '&#55E690✔ 已切换为 %color%&#55E690。'
+      purchased: '&#55E690✔ 已购买 %color%&#55E690，剩余 &#FFD166%balance% &#55E690星辰。'
+      insufficient: '&#FF6B6B✖ 星辰不足，需要 %price%，当前只有 %balance%。'
+      unavailable: '&#FF6B6B✖ 颜色商店暂不可用，请确认点券与权限插件已启用。'
+      pending: '&#FFD700ℹ 上一笔颜色交易仍在处理中。'
+      failed: '&#FF6B6B✖ 购买失败，已尝试退还星辰。'
     megaphone:
       help:
         - '&#FFB833◆ 大喇叭 &#B0B0B0- 全服喊话'
@@ -140,6 +147,7 @@ commands:
       not-enough: '&#FF6B6B✖ 大喇叭数量不足，本次需要 &#FFFFFF%cost% &#FF6B6B个，你当前只有 &#FFFFFF%balance% &#FF6B6B个。'
       unavailable: '&#FF6B6B✖ 大喇叭数据当前不可用，请稍后再试。'
       sent: '&#55E690✔ 已发送 &#FFFFFF%mode% &#55E690喊话，消耗 &#FFFFFF%cost% &#55E690个，剩余 &#FFFFFF%balance% &#55E690个。'
+      refunded: '&#FFD700ℹ 喊话未能发送，已退回次数；当前余额为 &#FFFFFF%balance%&#FFD700。'
       balance: '&#B0B0B0你当前剩余大喇叭: &#FFFFFF%amount% &#B0B0B0个'
       target-balance: '&#B0B0B0玩家 &#FFFFFF%player% &#B0B0B0剩余大喇叭: &#FFFFFF%amount% &#B0B0B0个'
       give-usage: '&#FFD700ℹ 用法: /ymchat megaphone give <玩家> <数量>'
@@ -193,6 +201,17 @@ commands:
   socialspy:
     only-player: '&#FF6B6B✖ 只有玩家可以切换私聊监听。'
     status: '&#B0B0B0私聊监听: %value%'
+  moderation:
+    no-permission: '&#FF6B6B✖ 你没有临时禁言管理权限。'
+    mute-usage: '&#FFD700ℹ 用法: /ymchat mute <玩家> <时长> [原因]，时长支持 30s、10m、2h、1d。'
+    unmute-usage: '&#FFD700ℹ 用法: /ymchat unmute <玩家>'
+    target-offline: '&#FF6B6B✖ 玩家 %player% 当前不在线，无法操作。'
+    invalid-duration: '&#FF6B6B✖ 无效的禁言时长: %duration%'
+    mute-success: '&#55E690✔ 已临时禁言 %player%，时长 %duration%，原因: %reason%。'
+    muted-notify: '&#FF6B6B✖ 你已被临时禁言，剩余 %remaining%，原因: %reason%。'
+    not-muted: '&#FFD700ℹ 玩家 %player% 当前没有生效的禁言。'
+    unmute-success: '&#55E690✔ 已解除 %player% 的临时禁言。'
+    unmuted-notify: '&#55E690✔ 你的临时禁言已被解除。'
 
 service:
   channel:
@@ -223,6 +242,9 @@ anti-spam:
     too-long: '&#777777[&#FFD700!&#777777] &#FFD700你的消息太长了，请精简一下。'
     too-many-caps: '&#777777[&#FFD700!&#777777] &#FFD700请不要发送过多的大写字母。'
     duplicate: '&#777777[&#FFD700!&#777777] &#FFD700请不要重复发送相同的消息。'
+
+moderation:
+  muted: '&#FF6B6B✖ 你已被临时禁言，剩余 %remaining%，原因: %reason%。'
 
 filter:
   default-blocked-message: '&#777777[&#FF6B6B!&#777777] &#FF6B6B你的消息包含违规或被禁止的内容。'
@@ -337,13 +359,7 @@ formats:
   default:
     msg:
       hover: '&#B0B0B0发送时间: &#FFFFFF%server_time_H:mm:ss%'
-    prefix:
-      text: '&#FFFFFF[&#00AAAA%multiverse-core_alias%&#FFFFFF]%tags_current% '
-      hover: '&#FFB833点击请求传送'
-      command: '/tpa %player_name%'
     name:
-      op:
-        text: '&#FF6B6B%player_name%'
       default:
         text: '%luckperms_prefix%%player_name%'
       hover: |-

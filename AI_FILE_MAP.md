@@ -22,6 +22,7 @@ This map is optimized for AI agents that need to find the right file quickly.
 - Mentions: `service/chat/MentionService.java`, `config/chat/MentionSettings.java`
 - Filters: `service/chat/TextFilterService.java`, `config/filter/FilterSettings.java`, `config/filter/FilterRule.java`
 - Anti-spam: `service/chat/AntiSpamService.java`, `config/chat/AntiSpamSettings.java`
+- Temporary mute: `service/chat/ChatMuteService.java`, `/ymchat mute` and `/ymchat unmute`
 - Private messages: `service/chat/PrivateMessageService.java`, `config/chat/PrivateMessageSettings.java`, `command/MessageCommand.java`, `command/ReplyCommand.java`, `command/SocialSpyCommand.java`
 
 ### Player Color
@@ -33,6 +34,11 @@ This map is optimized for AI agents that need to find the right file quickly.
 - Local/cross-server cache: `service/color/PlayerColorPreferenceCacheRepository.java`
 - Local YAML store: `service/color/PlayerColorPreferenceStore.java`
 - Lifecycle preload/clear: `listener/PlayerColorLifecycleListener.java`
+- TAB/PlaceholderAPI colored-name snapshot: `service/color/PlayerNameColorSnapshotService.java`, `service/platform/YmChatPlaceholderExpansion.java`
+- Native shop/wardrobe GUI: `service/color/ColorMenuService.java`, `listener/ColorMenuListener.java`
+- Purchase bridge: `service/color/ColorPurchaseService.java`, `service/color/PlayerPointsBridge.java`
+- Price tiers and per-color overrides: `service/color/ColorPriceResolver.java`
+- GUI shape and key bindings: `src/main/resources/gui/color-menu.yml`
 - Config: `config/color/ColorChatSettings.java`, `config/color/FixedColorSettings.java`, `config/color/InlineColorSettings.java`, `config/color/ColorPreset.java`
 
 ### Cross-Server
@@ -69,6 +75,7 @@ Do not aggressively split or rewrite `CrossServerChatService` without focused te
 - Command: `command/ItemShowcaseCommand.java`
 - Listener: `listener/ShowcasePreviewListener.java`
 - GUI resource: `src/main/resources/gui/showcase-preview.yml`
+- Single-item GUI resource: `src/main/resources/gui/item-showcase.yml`
 
 ### Config And Resources
 
@@ -90,6 +97,7 @@ Do not aggressively split or rewrite `CrossServerChatService` without focused te
   - `src/main/resources/channels/*.yml`
   - `src/main/resources/lang/zh_cn.yml`
   - `src/main/resources/lang/en_us.yml`
+  - `src/main/resources/gui/color-menu.yml`
 
 ### Text, Placeholder, Conditions
 
@@ -97,6 +105,7 @@ Do not aggressively split or rewrite `CrossServerChatService` without focused te
 - PlaceholderAPI bridge and built-ins: `service/text/PlaceholderResolver.java`
 - Condition DSL: `service/text/ConditionEvaluator.java`
 - Platform wrappers: `service/platform/DependencyBridge.java`, `service/platform/PlatformBridge.java`
+- YmChat PlaceholderAPI expansion: `service/platform/YmChatPlaceholderExpansion.java`
 - Language lookup: `service/language/LanguageService.java`
 
 ### Commands

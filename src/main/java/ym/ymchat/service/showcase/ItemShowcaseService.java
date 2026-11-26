@@ -2,19 +2,23 @@ package ym.ymchat.service.showcase;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import ym.ymchat.config.showcase.ItemShowcaseSettings;
 
 import ym.ymchat.service.text.RichText;
@@ -77,13 +81,107 @@ public final class ItemShowcaseService {
         }
         Component result = component;
         for (ShowcaseReplacement replacement : showcase.replacements()) {
-            result = result.replaceText(builder -> builder
-                .match(replacement.tokenPattern())
-                .times(replacement.maxReplacements())
-                .replacement(replacement.replacement())
-            );
+            result = replaceAcrossTextComponents(result, replacement);
         }
         return result;
+    }
+
+    private Component replaceAcrossTextComponents(Component component, ShowcaseReplacement replacement) {
+        StringBuilder visibleText = new StringBuilder();
+        List<TextNode> textNodes = new ArrayList<>();
+        collectTextNodes(component, visibleText, textNodes);
+
+        Matcher matcher = replacement.tokenPattern().matcher(visibleText);
+        List<TextMatch> matches = new ArrayList<>();
+        while (matcher.find() && matches.size() < replacement.maxReplacements()) {
+            if (matcher.end() > matcher.start()) {
+                matches.add(new TextMatch(matcher.start(), matcher.end()));
+            }
+        }
+        if (matches.isEmpty()) {
+            return component;
+        }
+
+        Map<TextComponent, TextNode> nodesByComponent = new IdentityHashMap<>();
+        for (TextNode textNode : textNodes) {
+            nodesByComponent.put(textNode.component(), textNode);
+        }
+        return rewriteTextNodes(component, nodesByComponent, matches, replacement.replacement());
+    }
+
+    private void collectTextNodes(Component component, StringBuilder visibleText, List<TextNode> textNodes) {
+        if (component instanceof TextComponent textComponent && !textComponent.content().isEmpty()) {
+            int start = visibleText.length();
+            visibleText.append(textComponent.content());
+            textNodes.add(new TextNode(textComponent, start, visibleText.length()));
+        }
+        for (Component child : component.children()) {
+            collectTextNodes(child, visibleText, textNodes);
+        }
+    }
+
+    private Component rewriteTextNodes(
+        Component component,
+        Map<TextComponent, TextNode> nodesByComponent,
+        List<TextMatch> matches,
+        Component replacement
+    ) {
+        List<Component> rewrittenChildren = new ArrayList<>(component.children().size());
+        for (Component child : component.children()) {
+            rewrittenChildren.add(rewriteTextNodes(child, nodesByComponent, matches, replacement));
+        }
+
+        Component rewritten = component.children(rewrittenChildren);
+        if (!(component instanceof TextComponent originalText)) {
+            return rewritten;
+        }
+        TextNode textNode = nodesByComponent.get(originalText);
+        if (textNode == null || !overlapsAny(textNode, matches)) {
+            return rewritten;
+        }
+
+        List<Component> rebuiltChildren = rebuildTextContent(textNode, matches, replacement);
+        rebuiltChildren.addAll(rewrittenChildren);
+        return ((TextComponent) rewritten).content("").children(rebuiltChildren);
+    }
+
+    private boolean overlapsAny(TextNode textNode, List<TextMatch> matches) {
+        for (TextMatch match : matches) {
+            if (match.end() > textNode.start() && match.start() < textNode.end()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private List<Component> rebuildTextContent(TextNode textNode, List<TextMatch> matches, Component replacement) {
+        List<Component> rebuilt = new ArrayList<>();
+        String text = textNode.component().content();
+        int cursor = 0;
+
+        for (TextMatch match : matches) {
+            if (match.end() <= textNode.start()) {
+                continue;
+            }
+            if (match.start() >= textNode.end()) {
+                break;
+            }
+
+            int localStart = Math.max(0, match.start() - textNode.start());
+            int localEnd = Math.min(text.length(), match.end() - textNode.start());
+            if (localStart > cursor) {
+                rebuilt.add(Component.text(text.substring(cursor, localStart)));
+            }
+            if (match.start() >= textNode.start() && match.start() < textNode.end()) {
+                rebuilt.add(replacement);
+            }
+            cursor = Math.max(cursor, localEnd);
+        }
+
+        if (cursor < text.length()) {
+            rebuilt.add(Component.text(text.substring(cursor)));
+        }
+        return rebuilt;
     }
 
     public void markUsed(Player player, PreparedShowcase showcase) {
@@ -144,10 +242,11 @@ public final class ItemShowcaseService {
             return PreparedReplacement.blocked(section.emptyMessage());
         }
 
+        String snapshotId = snapshotGateway.createItemSnapshot(source, now);
         return PreparedReplacement.ready(new ShowcaseReplacement(
             requestedToken.type(),
             requestedToken.tokenPattern(),
-            buildItemComponent(itemStack, section.text()),
+            withSnapshotCommand(buildItemComponent(itemStack, section.text()), snapshotId, "item"),
             section.maxPerMessage()
         ));
     }
@@ -224,9 +323,10 @@ public final class ItemShowcaseService {
             return PreparedReplacement.blocked(blocked);
         }
 
-        Component component = RichText.deserialize(applyPlaceholders(section.text(), source))
-            .hoverEvent(buildHover(section.hover(), source))
-            .clickEvent(ClickEvent.copyToClipboard(applyPlaceholders(section.copyText(), source)));
+        Component component = RichText.applyClick(
+            RichText.applyHover(RichText.deserialize(applyPlaceholders(section.text(), source)), buildHover(section.hover(), source)),
+            ClickEvent.copyToClipboard(applyPlaceholders(section.copyText(), source))
+        );
         return PreparedReplacement.ready(new ShowcaseReplacement(
             requestedToken.type(),
             requestedToken.tokenPattern(),
@@ -244,12 +344,16 @@ public final class ItemShowcaseService {
     ) {
         Component base = RichText.deserialize(applyPlaceholders(text, source));
         if (hoverLines != null && !hoverLines.isEmpty()) {
-            base = base.hoverEvent(buildHover(hoverLines, source));
+            base = RichText.applyHover(base, buildHover(hoverLines, source));
         }
-        if (snapshotId != null && !snapshotId.isBlank()) {
-            base = base.clickEvent(ClickEvent.runCommand("/ymchat showcase open " + snapshotType + " " + snapshotId));
+        return withSnapshotCommand(base, snapshotId, snapshotType);
+    }
+
+    private Component withSnapshotCommand(Component component, String snapshotId, String snapshotType) {
+        if (snapshotId == null || snapshotId.isBlank()) {
+            return component;
         }
-        return base;
+        return RichText.applyClick(component, ClickEvent.runCommand("/ymchat showcase open " + snapshotType + " " + snapshotId));
     }
 
     private Component buildHover(List<String> hoverLines, ShowcaseSource source) {
@@ -359,22 +463,47 @@ public final class ItemShowcaseService {
         ItemStack snapshot = itemStack == null ? new ItemStack(Material.AIR) : itemStack.clone();
         Component label = buildLabelComponent(snapshot, template);
         try {
-            return label.hoverEvent(snapshot.asHoverEvent(UnaryOperator.identity()));
-        } catch (RuntimeException | LinkageError ignored) {
+            Object result = snapshot.getClass()
+                .getMethod("asHoverEvent", UnaryOperator.class)
+                .invoke(snapshot, UnaryOperator.identity());
+            if (result instanceof HoverEvent<?> hoverEvent) {
+                return RichText.applyHoverEvent(label, hoverEvent);
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return label;
         }
+        return label;
     }
 
     private Component displayName(ItemStack itemStack) {
         try {
-            return itemStack.displayName();
-        } catch (RuntimeException | LinkageError ignored) {
-            try {
-                return Component.translatable(itemStack.translationKey());
-            } catch (RuntimeException | LinkageError ignoredAgain) {
-                return Component.text(humanReadableMaterialName(itemStack.getType()));
+            Object result = itemStack.getClass().getMethod("displayName").invoke(itemStack);
+            if (result instanceof Component component) {
+                return component;
             }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            // Paper exposes the Adventure display name directly; Spigot-compatible servers may not.
         }
+
+        ItemMeta itemMeta = null;
+        try {
+            itemMeta = itemStack.getItemMeta();
+        } catch (RuntimeException | LinkageError ignored) {
+            // A minimal Bukkit API test environment may not have an ItemFactory.
+        }
+        if (itemMeta != null && itemMeta.hasDisplayName()) {
+            return RichText.deserialize(itemMeta.getDisplayName());
+        }
+
+        try {
+            Object result = itemStack.getClass().getMethod("translationKey").invoke(itemStack);
+            if (result instanceof String translationKey && !translationKey.isBlank()) {
+                return Component.translatable(translationKey);
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            // Fall back to a stable material name on Bukkit/Spigot implementations.
+        }
+        return Component.text(humanReadableMaterialName(itemStack.getType()));
     }
 
     private String humanReadableMaterialName(Material material) {
@@ -443,6 +572,16 @@ public final class ItemShowcaseService {
         int firstIndex,
         Pattern tokenPattern
     ) {
+    }
+
+    private record TextNode(TextComponent component, int start, int end) {
+    }
+
+    private record TextMatch(int start, int end) {
+    }
+
+    public void clearRuntime(UUID playerId) {
+        lastShowcaseAt.remove(playerId);
     }
 
     private record PreparedReplacement(

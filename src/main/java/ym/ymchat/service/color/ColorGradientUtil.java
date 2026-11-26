@@ -135,7 +135,7 @@ public final class ColorGradientUtil {
             return Component.empty();
         }
         if (normalized.isEmpty()) {
-            return attach(Component.text(input).style(RichText.styleOf(formatCodes)), hover, click);
+            return attach(RichText.applyStyle(Component.text(input), formatCodes), hover, click);
         }
 
         int totalLength = Math.max(gradientLength, input.length());
@@ -143,7 +143,7 @@ public final class ColorGradientUtil {
         for (int offset = 0; offset < input.length(); offset++) {
             String color = colorAtNormalized(normalized, gradientStart + offset, totalLength);
             builder.append(attach(
-                Component.text(String.valueOf(input.charAt(offset))).style(RichText.styleOf(color + safe(formatCodes))),
+                RichText.applyStyle(Component.text(String.valueOf(input.charAt(offset))), color + safe(formatCodes)),
                 hover,
                 click
             ));
@@ -190,10 +190,10 @@ public final class ColorGradientUtil {
     private static Component attach(Component component, Component hover, ClickEvent click) {
         Component result = component;
         if (hover != null) {
-            result = result.hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(hover));
+            result = RichText.applyHover(result, hover);
         }
         if (click != null) {
-            result = result.clickEvent(click);
+            result = RichText.applyClick(result, click);
         }
         return result;
     }

@@ -62,6 +62,10 @@ public final class ChannelService {
             .toList();
     }
 
+    public void clearRuntime(UUID playerId) {
+        activeChannels.remove(playerId);
+    }
+
     public String describeChannel(ChatChannel channel) {
         return channel == null ? languageService.get("common.none") : commandLabel(channel);
     }

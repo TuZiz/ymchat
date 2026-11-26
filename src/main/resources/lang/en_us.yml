@@ -24,6 +24,8 @@ commands:
       - '&#FFFF55/ymchat megaphone <chat|title|bossbar> <message> &#AAAAAAsend a server-wide megaphone'
       - '&#FFFF55/ymchat megaphone <give|take> <player> <amount> &#AAAAAAmanage megaphone balance'
       - '&#FFFF55/ymchat logs [player:<name>] [channel:<id>] [keyword:<text>] [since:<1h|24h|7d>] [page:<n>] [limit:<n>] &#AAAAAAsearch cross-server chat logs'
+      - '&#FFFF55/ymchat mute <player> <duration> [reason] &#AAAAAAtemporarily mute a player'
+      - '&#FFFF55/ymchat unmute <player> &#AAAAAAremove a temporary mute'
       - '&#FFFF55[i] [inv] [ec] [pos] &#AAAAAAshow an item, inventory, ender chest, or position in public chat'
       - '&#FFFF55/展示 &#AAAAAAshow your main-hand item to the current channel'
     reload:
@@ -65,8 +67,7 @@ commands:
       only-player: '&#FF5555Only players can manage chat color.'
       fixed-disabled: '&#FF5555Fixed chat color is disabled.'
       no-permission: '&#FF5555You do not have permission to manage chat colors.'
-      usage: '&#FFFF55Usage: /ymchat color <colorId|off|reset>'
-      menu-removed: '&#FFFF55The color menu has been removed. Use commands to switch chat colors.'
+      usage: '&#FFFF55Usage: /ymchat color <shop|warehouse|colorId|off|reset>'
       'off': '&#FFFF55Fixed public chat color disabled.'
       reset: '&#FFFF55Saved fixed color cleared. Rule defaults will be used again.'
       no-permission-legacy: '&#FF5555You do not have permission to use color &#FFFFFF%color%&#FF5555.'
@@ -94,8 +95,7 @@ commands:
       only-player: '&#FF5555Only players can manage name color.'
       fixed-disabled: '&#FF5555Fixed name color is disabled.'
       no-permission: '&#FF5555You do not have permission to manage name colors.'
-      usage: '&#FFFF55Usage: /ymchat namecolor <colorId|off|reset>'
-      menu-removed: '&#FFFF55The color menu has been removed. Use commands to switch name colors.'
+      usage: '&#FFFF55Usage: /ymchat namecolor <shop|warehouse|colorId|off|reset>'
       'off': '&#FFFF55Fixed name color disabled.'
       reset: '&#FFFF55Saved name color cleared. Default name color will be used again.'
       no-permission-legacy: '&#FF5555You do not have permission to use name color &#FFFFFF%color%&#FF5555.'
@@ -119,6 +119,13 @@ commands:
         preset: 'preset:%value%'
         rgb: 'color:%value%'
         'off': 'off'
+    color-menu:
+      selected: '&#55FF55Color switched to %color%&#55FF55.'
+      purchased: '&#55FF55Purchased %color%&#55FF55. Remaining points: &#FFFF55%balance%&#55FF55.'
+      insufficient: '&#FF5555Not enough points. Price: %price%, balance: %balance%.'
+      unavailable: '&#FF5555The color shop requires PlayerPoints and LuckPerms.'
+      pending: '&#FFFF55Your previous color purchase is still processing.'
+      failed: '&#FF5555Purchase failed. A point refund was attempted.'
     megaphone:
       help:
         - '&#FFAA00Megaphone &#AAAAAA- server-wide broadcasts'
@@ -140,6 +147,7 @@ commands:
       not-enough: '&#FF5555Not enough megaphones. Required: &#FFFFFF%cost%&#FF5555, current: &#FFFFFF%balance%&#FF5555.'
       unavailable: '&#FF5555Megaphone data is unavailable right now. Please try again later.'
       sent: '&#55FF55Sent a &#FFFFFF%mode% &#55FF55broadcast. Cost: &#FFFFFF%cost%&#55FF55, remaining: &#FFFFFF%balance%&#55FF55.'
+      refunded: '&#FFFF55The broadcast could not be sent. Your balance was refunded to %balance%.'
       balance: '&#AAAAAAYour megaphone balance: &#FFFFFF%amount%'
       target-balance: '&#AAAAAA%player% megaphone balance: &#FFFFFF%amount%'
       give-usage: '&#FFFF55Usage: /ymchat megaphone give <player> <amount>'
@@ -186,6 +194,17 @@ commands:
   socialspy:
     only-player: '&#FF5555Only players can toggle SocialSpy.'
     status: '&#AAAAAASocialSpy: %value%'
+  moderation:
+    no-permission: '&#FF5555You do not have temporary mute permission.'
+    mute-usage: '&#FFFF55Usage: /ymchat mute <player> <duration> [reason], duration supports 30s, 10m, 2h, 1d.'
+    unmute-usage: '&#FFFF55Usage: /ymchat unmute <player>'
+    target-offline: '&#FF5555Player %player% is not online.'
+    invalid-duration: '&#FF5555Invalid mute duration: %duration%'
+    mute-success: '&#55FF55Muted %player% for %duration%. Reason: %reason%.'
+    muted-notify: '&#FF5555You are temporarily muted for %remaining%. Reason: %reason%.'
+    not-muted: '&#FFFF55Player %player% has no active mute.'
+    unmute-success: '&#55FF55Removed temporary mute from %player%.'
+    unmuted-notify: '&#55FF55Your temporary mute has been removed.'
 
 service:
   channel:
@@ -216,6 +235,9 @@ anti-spam:
     too-long: '&#555555[&#FF5555!&#555555] &#FF5555Your message is too long.'
     too-many-caps: '&#555555[&#FF5555!&#555555] &#FF5555Please avoid excessive capital letters.'
     duplicate: '&#555555[&#FF5555!&#555555] &#FF5555Please do not repeat the same message.'
+
+moderation:
+  muted: '&#FF5555You are temporarily muted for %remaining%. Reason: %reason%.'
 
 filter:
   default-blocked-message: '&#555555[&#FF5555!&#555555] &#FF5555Your message contains blocked content.'
@@ -303,13 +325,7 @@ formats:
   default:
     msg:
       hover: '&#AAAAAASent at: &#FFFFFF%server_time_h:mm:ss a%'
-    prefix:
-      text: '&#FFFFFF[&#00AAAA%multiverse-core_alias%&#FFFFFF]%tags_current% '
-      hover: '&#FFAA00Click to request teleport'
-      command: '/tpa %player_name%'
     name:
-      op:
-        text: '&#FF5555%player_name%'
       default:
         text: '%luckperms_prefix%%player_name%'
       hover: |-

@@ -24,7 +24,7 @@ public record AntiSpamSettings(
             0D,
             8,
             30000L,
-            false,
+            true,
             "lang:anti-spam.messages.too-fast",
             "lang:anti-spam.messages.too-long",
             "lang:anti-spam.messages.too-many-caps",

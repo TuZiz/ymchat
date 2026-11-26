@@ -2,10 +2,12 @@ package ym.ymchat.service.color;
 
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -23,7 +25,9 @@ public final class PlayerColorPreferenceCacheRepository implements PlayerColorPr
     private final Executor asyncExecutor;
     private final Logger logger;
     private final Function<UUID, Player> playerLookup;
+    private final BiConsumer<UUID, ColorScope> stateChangeListener;
     private final Map<CacheKey, CachedPreferenceState> states = new ConcurrentHashMap<>();
+    private final Set<UUID> retiredPlayers = ConcurrentHashMap.newKeySet();
     private final Object[] playerLocks = createLockStripes();
     private final AtomicLong mutationSequence = new AtomicLong();
     private final AtomicLong bindingGeneration = new AtomicLong();
@@ -37,9 +41,10 @@ public final class PlayerColorPreferenceCacheRepository implements PlayerColorPr
         this(
             new LocalBackend(localRepository),
             new CrossServerBackend(crossServerChatService),
-            task -> Bukkit.getScheduler().runTaskAsynchronously(plugin, task),
+            task -> plugin.getPlatformBridge().runAsync(task),
             plugin.getLogger(),
-            Bukkit::getPlayer
+            Bukkit::getPlayer,
+            plugin::onPlayerColorPreferenceChanged
         );
     }
 
@@ -50,23 +55,37 @@ public final class PlayerColorPreferenceCacheRepository implements PlayerColorPr
         Logger logger,
         Function<UUID, Player> playerLookup
     ) {
+        this(localBackend, crossServerBackend, asyncExecutor, logger, playerLookup, (playerId, scope) -> { });
+    }
+
+    PlayerColorPreferenceCacheRepository(
+        PlayerColorPreferencePersistenceBackend localBackend,
+        PlayerColorPreferencePersistenceBackend crossServerBackend,
+        Executor asyncExecutor,
+        Logger logger,
+        Function<UUID, Player> playerLookup,
+        BiConsumer<UUID, ColorScope> stateChangeListener
+    ) {
         this.localBackend = Objects.requireNonNull(localBackend, "localBackend");
         this.crossServerBackend = Objects.requireNonNull(crossServerBackend, "crossServerBackend");
         this.asyncExecutor = Objects.requireNonNull(asyncExecutor, "asyncExecutor");
         this.logger = Objects.requireNonNull(logger, "logger");
         this.playerLookup = Objects.requireNonNull(playerLookup, "playerLookup");
+        this.stateChangeListener = Objects.requireNonNull(stateChangeListener, "stateChangeListener");
     }
 
     public void rebind(boolean crossServerAvailable) {
         storageMode = crossServerAvailable ? StorageMode.CROSS_SERVER : StorageMode.LOCAL;
         bindingGeneration.incrementAndGet();
         states.clear();
+        retiredPlayers.clear();
     }
 
     public void preload(UUID playerId) {
         if (playerId == null) {
             return;
         }
+        retiredPlayers.remove(playerId);
         for (ColorScope scope : ColorScope.values()) {
             preload(playerId, scope);
         }
@@ -87,6 +106,7 @@ public final class PlayerColorPreferenceCacheRepository implements PlayerColorPr
         if (playerId == null) {
             return;
         }
+        retiredPlayers.remove(playerId);
         for (ColorScope scope : ColorScope.values()) {
             preloadBlocking(playerId, scope);
         }
@@ -104,9 +124,10 @@ public final class PlayerColorPreferenceCacheRepository implements PlayerColorPr
         if (playerId == null) {
             return;
         }
+        retiredPlayers.add(playerId);
         for (ColorScope scope : ColorScope.values()) {
             CacheKey key = new CacheKey(playerId, scope);
-            states.computeIfPresent(key, (ignored, state) -> state.withPreference(null));
+            states.computeIfPresent(key, (ignored, state) -> state.dirty() ? state.withPreference(null) : null);
         }
     }
 
@@ -127,6 +148,7 @@ public final class PlayerColorPreferenceCacheRepository implements PlayerColorPr
         long generation = bindingGeneration.get();
         long version = mutationSequence.incrementAndGet();
         states.put(key, new CachedPreferenceState(version, preference, true));
+        notifyStateChanged(key);
         asyncExecutor.execute(() -> persistSave(key, preference, mode, generation, version));
     }
 
@@ -141,6 +163,7 @@ public final class PlayerColorPreferenceCacheRepository implements PlayerColorPr
         long generation = bindingGeneration.get();
         long version = mutationSequence.incrementAndGet();
         states.put(key, new CachedPreferenceState(version, null, true));
+        notifyStateChanged(key);
         asyncExecutor.execute(() -> persistRemove(key, mode, generation, version));
     }
 
@@ -165,6 +188,7 @@ public final class PlayerColorPreferenceCacheRepository implements PlayerColorPr
                 }
                 return toState(currentVersion, preference, false);
             });
+            notifyStateChanged(key);
         } catch (Exception exception) {
             if (generation == bindingGeneration.get()) {
                 logger.log(
@@ -224,6 +248,9 @@ public final class PlayerColorPreferenceCacheRepository implements PlayerColorPr
             }
             PlayerColorPreference effectivePreference = current.preference();
             Player player = playerLookup.apply(key.playerId());
+            if (retiredPlayers.contains(key.playerId())) {
+                return null;
+            }
             if (player != null && player.isOnline()) {
                 effectivePreference = preference;
             }
@@ -259,6 +286,18 @@ public final class PlayerColorPreferenceCacheRepository implements PlayerColorPr
                 Level.WARNING,
                 "Failed to " + action + " player " + key.scope().storageKey() + " color preference in "
                     + backend.description() + " for " + key.playerId() + ": " + exception.getMessage()
+            );
+        }
+    }
+
+    private void notifyStateChanged(CacheKey key) {
+        try {
+            stateChangeListener.accept(key.playerId(), key.scope());
+        } catch (RuntimeException exception) {
+            logger.log(
+                Level.WARNING,
+                "Failed to publish player " + key.scope().storageKey() + " color change for " + key.playerId()
+                    + ": " + exception.getMessage()
             );
         }
     }

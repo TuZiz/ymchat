@@ -2,6 +2,9 @@
 #                    公屏高亮系统 (Highlights)                #
 # ========================================================= #
 # 独立开关，false 时不处理任何关键词或正则高亮。
+# color 支持 &a、§a、#RRGGBB、&#RRGGBB、&x&1&2&A&B&3&4、
+# <#RRGGBB>、<color:#RRGGBB> 以及 red/gold 等标准颜色名。
+# channels、matches、regexes、formats、hover 均可写成列表；单个值也可直接写成字符串。
 Highlights:
   Enabled: true
 
@@ -21,8 +24,8 @@ Highlights:
         - '*'
       type: regex
       matches:
-        - '(收购|求购|高价收|无限收|带价收)\s*[^\s]+'
-        - '(求买|想买|带价来)\s*[^\s]+'
+        - '(收购|求购|高价收|无限收|带价收)'
+        - '(求买|想买|带价来)'
       case-sensitive: false
       whole-word: false
       color: '&#F59E0B'  # 琥珀黄 (Amber)
@@ -40,7 +43,7 @@ Highlights:
         - '*'
       type: regex
       matches:
-        - '(出售|卖出|甩卖|清仓|低价出)\s*[^\s]+'
+        - '(出售|卖出|甩卖|清仓|低价出)'
       case-sensitive: false
       whole-word: false
       color: '&#10B981'  # 翠绿色 (Emerald)
@@ -58,7 +61,7 @@ Highlights:
         - '*'
       type: regex
       matches:
-        - '(交换|互换|以物易物)\s*[^\s]+'
+        - '(交换|互换|以物易物)'
       case-sensitive: false
       whole-word: false
       color: '&#0EA5E9'  # 天蓝色 (Sky)
@@ -172,8 +175,9 @@ Highlights:
         - '&#B0B0B0点击复制整条消息'
       copy: '%message%'
       regexes:
-        - '\b\d+(?:\.\d+)?[kKmMwW]\b'
-        - '\b\d+(?:\.\d+)?(金币|元|点券|万|千|块)\b'
+        - '(?<![A-Za-z0-9_])(?:\d{1,3}(?:[,，]\d{3})+|\d+(?:\.\d+)?)[kKmMwW](?![A-Za-z0-9_])'
+        - '(?<![A-Za-z0-9_])(?:\d{1,3}(?:[,，]\d{3})+|\d+(?:\.\d+)?)(?:金币|元|点券|万|千|亿|块)(?![A-Za-z0-9_])'
+        - '(?i)(?:[¥￥$]\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*(?:RMB|CNY|USD))(?![A-Za-z0-9_])'
 
     # B. 物品数量
     quantity:
@@ -185,11 +189,10 @@ Highlights:
       formats: []
       hover: []
       regexes:
-        - '(?i)x\d+'
-        - '\b\d+个\b'
-        - '\b\d+组\b'
-        - '(一组|半组|满组)'
-        - '\*\d+'
+        - '(?i)(?<![a-z0-9_])x\s*\d+(?![a-z0-9_])'
+        - '(?<![A-Za-z0-9_])\d+\s*(?:个|组|件|份|箱|套|颗|枚|瓶|本|把)(?![A-Za-z0-9_])'
+        - '(?:一组|半组|满组)'
+        - '[*×]\s*\d+'
 
     # C. 地图坐标 (X Y Z)
     coordinates:
@@ -204,9 +207,9 @@ Highlights:
         - '&#B0B0B0点击复制整条消息'
       copy: '%message%'
       regexes:
-        - '(坐标|位置|pos)\s*[:：]?\s*-?\d+\s+-?\d+\s+-?\d+'
-        - '-?\d{2,6}\s+-?\d{1,4}\s+-?\d{2,6}'
-        - '(?i)x\s*:\s*-?\d+\s*y\s*:\s*-?\d+\s*z\s*:\s*-?\d+'
+        - '(?i)(?:坐标|位置|pos)\s*[:：]?\s*\(?\s*-?\d+(?:\s*[,，/]\s*|\s+)-?\d+(?:\s*[,，/]\s*|\s+)-?\d+\s*\)?'
+        - '(?<!\d)-?\d{2,6}(?:\s*[,，]\s*|\s+)-?\d{1,4}(?:\s*[,，]\s*|\s+)-?\d{2,6}(?!\d)'
+        - '(?i)x\s*[:：=]?\s*-?\d+\s*[,，/]?\s*y\s*[:：=]?\s*-?\d+\s*[,，/]?\s*z\s*[:：=]?\s*-?\d+'
 
     # D. 时间格式
     time:
@@ -218,9 +221,9 @@ Highlights:
       formats: []
       hover: []
       regexes:
-        - '\b\d{1,2}:\d{2}\b'
-        - '\b\d+(秒|分钟|小时|天)后\b'
-        - '\b\d+[mhds]\b'
+        - '(?<![A-Za-z0-9_])(?:[01]?\d|2[0-3]):[0-5]\d(?![A-Za-z0-9_])'
+        - '(?<![A-Za-z0-9_])\d+\s*(?:秒钟?|分钟|小时|天)(?:后|内|左右)?(?![A-Za-z0-9_])'
+        - '(?i)(?<![a-z0-9_])\d+\s*(?:ms|[smhd])(?![a-z0-9_])'
 
     # E. 提及玩家
     mention-player:
@@ -248,8 +251,8 @@ Highlights:
         - '&#B0B0B0点击复制整条消息'
       copy: '%message%'
       regexes:
-        - '(?:QQ|群|q群|群号)\s*:?\s*\d{5,11}'
-        - '(https?:\/\/[^\s]+)'
+        - '(?i)(?:qq|q群|群|群号)\s*[:：]?\s*\d{5,11}'
+        - '(?i)https?:\/\/[^\s<>　]+'
 
     # G. RPG 装备品质词缀
     rpg-rarity:
@@ -262,4 +265,4 @@ Highlights:
         - 'bold'
       hover: []
       regexes:
-        - '(传说|史诗|神话|稀有|罕见)'
+        - '(传说|史诗|神话|稀有|罕见|传奇|远古|不朽)'

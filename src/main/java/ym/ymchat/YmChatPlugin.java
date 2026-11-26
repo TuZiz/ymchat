@@ -17,6 +17,7 @@ import ym.ymchat.config.ChatConfigFileLoader;
 import ym.ymchat.config.ChatConfigLoader;
 import ym.ymchat.config.ChatPluginConfig;
 import ym.ymchat.service.chat.AntiSpamService;
+import ym.ymchat.service.chat.ChatMuteService;
 import ym.ymchat.service.chat.ChatMessageProcessor;
 import ym.ymchat.service.chat.ChannelService;
 import ym.ymchat.service.chat.FilterCloudWordService;
@@ -37,6 +38,8 @@ import ym.ymchat.service.color.ColorPermissionRegistrar;
 import ym.ymchat.service.color.PlayerColorPreferenceCacheRepository;
 import ym.ymchat.service.color.PlayerColorPreferenceStore;
 import ym.ymchat.service.color.PlayerColorService;
+import ym.ymchat.service.color.PlayerNameColorSnapshotService;
+import ym.ymchat.service.color.ColorMenuService;
 import ym.ymchat.service.chat.PrivateMessageService;
 import ym.ymchat.service.color.PublicChatColorService;
 import ym.ymchat.service.chat.PublicChatHighlightService;
@@ -56,6 +59,7 @@ public final class YmChatPlugin extends JavaPlugin {
     private PlatformBridge platformBridge;
     private ChannelService channelService;
     private AntiSpamService antiSpamService;
+    private ChatMuteService chatMuteService;
     private MentionService mentionService;
     private PrivateMessageService privateMessageService;
     private DebugService debugService;
@@ -65,6 +69,8 @@ public final class YmChatPlugin extends JavaPlugin {
     private PlayerColorPreferenceStore playerColorPreferenceStore;
     private PlayerColorPreferenceCacheRepository playerColorPreferenceRepository;
     private PlayerColorService playerColorService;
+    private PlayerNameColorSnapshotService playerNameColorSnapshotService;
+    private ColorMenuService colorMenuService;
     private ColorPermissionRegistrar colorPermissionRegistrar;
     private PublicChatColorService publicChatColorService;
     private PublicChatHighlightService publicChatHighlightService;
@@ -88,14 +94,17 @@ public final class YmChatPlugin extends JavaPlugin {
         saveResource("colors.yml", false);
         saveResource("rules.yml", false);
         saveResource("highlights.yml", false);
+        saveResource("gui/item-showcase.yml", false);
         saveResource("gui/showcase-preview.yml", false);
         saveResource("gui/megaphone.yml", false);
+        saveResource("gui/color-menu.yml", false);
         languageService = new LanguageService(getDataFolder());
         chatConfigFileLoader = new ChatConfigFileLoader(this);
         platformBridge = new PlatformBridge(this);
         dependencyBridge = new DependencyBridge(this);
         channelService = new ChannelService(this::getChatConfig, languageService);
         antiSpamService = new AntiSpamService();
+        chatMuteService = new ChatMuteService(this);
         mentionService = new MentionService(languageService);
         privateMessageService = new PrivateMessageService(this);
         debugService = new DebugService(this);
@@ -103,12 +112,19 @@ public final class YmChatPlugin extends JavaPlugin {
         textFilterService = new TextFilterService(filterCloudWordService);
         crossServerChatService = new CrossServerChatService(this);
         playerColorPreferenceStore = new PlayerColorPreferenceStore(this);
+        playerNameColorSnapshotService = new PlayerNameColorSnapshotService();
         playerColorPreferenceRepository = new PlayerColorPreferenceCacheRepository(this, playerColorPreferenceStore, crossServerChatService);
         playerColorService = new PlayerColorService(playerColorPreferenceRepository);
+        colorMenuService = new ColorMenuService(this);
         colorPermissionRegistrar = new ColorPermissionRegistrar(Bukkit.getPluginManager());
         chatRenderer = new ChatRenderer(
             dependencyBridge,
-            (player, config) -> playerColorService.resolve(player, ColorScope.NAME, config.nameColorSettings(), "&f")
+            (player, config, defaultColor) -> playerColorService.resolve(
+                player,
+                ColorScope.NAME,
+                config.nameColorSettings(),
+                defaultColor
+            )
         );
         publicChatColorService = new PublicChatColorService();
         publicChatHighlightService = new PublicChatHighlightService();
@@ -120,12 +136,19 @@ public final class YmChatPlugin extends JavaPlugin {
         megaphoneService = new MegaphoneService(this, megaphoneBalanceStore);
         chatMessageProcessor = new ChatMessageProcessor(this);
         reloadChatSettings();
+        dependencyBridge.registerColoredNamePlaceholder(playerNameColorSnapshotService);
         platformBridge.registerChatListeners();
         registerCommands();
     }
 
     @Override
     public void onDisable() {
+        if (dependencyBridge != null) {
+            dependencyBridge.close();
+        }
+        if (playerNameColorSnapshotService != null) {
+            playerNameColorSnapshotService.clear();
+        }
         if (colorPermissionRegistrar != null) {
             colorPermissionRegistrar.unregister();
         }
@@ -134,6 +157,9 @@ public final class YmChatPlugin extends JavaPlugin {
         }
         if (filterCloudWordService != null) {
             filterCloudWordService.close();
+        }
+        if (chatMuteService != null) {
+            chatMuteService.close();
         }
     }
 
@@ -155,8 +181,27 @@ public final class YmChatPlugin extends JavaPlugin {
         if (showcasePreviewGuiService != null) {
             showcasePreviewGuiService.reloadLayout();
         }
+        if (colorMenuService != null) {
+            colorMenuService.reload();
+        }
         if (playerColorPreferenceRepository != null) {
             playerColorPreferenceRepository.rebind(crossServerChatService.isEnabled());
+            Bukkit.getOnlinePlayers().forEach(player -> playerColorPreferenceRepository.preload(player.getUniqueId()));
+        }
+        if (megaphoneBalanceStore != null) {
+            Bukkit.getOnlinePlayers().forEach(player -> megaphoneBalanceStore.preload(player.getUniqueId()));
+        }
+    }
+
+    public void onCrossServerAvailabilityChanged(boolean available) {
+        if (!available || !isEnabled()) {
+            return;
+        }
+        if (megaphoneService != null) {
+            megaphoneService.reload(chatConfig.megaphoneSettings(), true);
+        }
+        if (playerColorPreferenceRepository != null) {
+            playerColorPreferenceRepository.rebind(true);
             Bukkit.getOnlinePlayers().forEach(player -> playerColorPreferenceRepository.preload(player.getUniqueId()));
         }
         if (megaphoneBalanceStore != null) {
@@ -196,12 +241,49 @@ public final class YmChatPlugin extends JavaPlugin {
         return antiSpamService;
     }
 
+    public ChatMuteService getChatMuteService() {
+        return chatMuteService;
+    }
+
     public TextFilterService getTextFilterService() {
         return textFilterService;
     }
 
     public PlayerColorService getPlayerColorService() {
         return playerColorService;
+    }
+
+    public void onPlayerColorPreferenceChanged(UUID playerId, ColorScope scope) {
+        if (playerId == null || scope != ColorScope.NAME || platformBridge == null) {
+            return;
+        }
+        platformBridge.runGlobal(() -> {
+            if (!isEnabled()) {
+                return;
+            }
+            Player player = Bukkit.getPlayer(playerId);
+            if (player == null || !player.isOnline()) {
+                return;
+            }
+            platformBridge.runForPlayer(player, () -> refreshColoredName(player));
+        });
+    }
+
+    public void refreshColoredName(Player player) {
+        if (player == null || !player.isOnline() || chatConfig == null || playerNameColorSnapshotService == null) {
+            return;
+        }
+        PlayerColorService.ResolvedColor resolvedColor = playerColorService.resolve(
+            player,
+            ColorScope.NAME,
+            chatConfig.nameColorSettings(),
+            chatConfig.defaultNameColor(player)
+        );
+        playerNameColorSnapshotService.update(player.getUniqueId(), player.getName(), resolvedColor);
+    }
+
+    public ColorMenuService getColorMenuService() {
+        return colorMenuService;
     }
 
     public PlayerColorPreferenceCacheRepository getPlayerColorPreferenceRepository() {
@@ -263,6 +345,19 @@ public final class YmChatPlugin extends JavaPlugin {
     public void leave(Player player) {
         optedInPlayers.remove(player.getUniqueId());
         optedOutPlayers.add(player.getUniqueId());
+    }
+
+    public void clearPlayerRuntime(UUID playerId) {
+        optedInPlayers.remove(playerId);
+        optedOutPlayers.remove(playerId);
+        channelService.clearRuntime(playerId);
+        antiSpamService.clear(playerId);
+        privateMessageService.clearRuntime(playerId);
+        debugService.clearRuntime(playerId);
+        itemShowcaseService.clearRuntime(playerId);
+        if (playerNameColorSnapshotService != null) {
+            playerNameColorSnapshotService.clear(playerId);
+        }
     }
 
     public void handleCapturedChat(Player sender, String rawMessage) {

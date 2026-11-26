@@ -3,11 +3,14 @@ package ym.ymchat.service;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
 import java.util.List;
 import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
+import ym.ymchat.config.ChatConfigLoader;
 import ym.ymchat.config.highlight.KeywordHighlightRule;
 import ym.ymchat.config.chat.MentionSettings;
 import ym.ymchat.config.highlight.PublicChatHighlightSettings;
@@ -294,5 +297,86 @@ class PublicChatHighlightServiceTest {
 
         assertTrue(json.contains("copy_to_clipboard"));
         assertTrue(json.contains("go 10 64 -20"));
+    }
+
+    @Test
+    void supportsCommonHighlightColorSyntaxes() {
+        PublicChatHighlightSettings settings = new PublicChatHighlightSettings(
+            true,
+            List.of("*"),
+            List.of(
+                keyword("legacy-section", "legacy", "§c"),
+                keyword("mini-hex", "mini", "<#12AB34>"),
+                keyword("mini-color", "tag", "<color:#56CD78>"),
+                keyword("legacy-hex", "sequence", "&x&A&B&C&D&E&F"),
+                keyword("named", "named", "gold")
+            ),
+            List.of()
+        );
+
+        PublicChatColorService.PreparedPublicChatMessage highlighted = service.apply(
+            colorService.plain("legacy mini tag sequence named", "&f"),
+            "legacy mini tag sequence named",
+            "global",
+            settings
+        );
+
+        String json = GsonComponentSerializer.gson().serialize(highlighted.toComponent()).toLowerCase(Locale.ROOT);
+
+        assertTrue(json.contains("\"color\":\"red\""));
+        assertTrue(json.contains("\"color\":\"#12ab34\""));
+        assertTrue(json.contains("\"color\":\"#56cd78\""));
+        assertTrue(json.contains("\"color\":\"#abcdef\""));
+        assertTrue(json.contains("\"color\":\"gold\""));
+    }
+
+    @Test
+    void bundledRulesRecognizeNaturalChineseChatWithoutSwallowingPatternColors() {
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(new File("src/main/resources/highlights.yml"));
+        PublicChatHighlightSettings settings = new ChatConfigLoader().load(yaml).publicChatHighlightSettings();
+        String text = "收购钻石100金币一个，x64组石头，8:30开服，坐标100，64，-20";
+
+        PublicChatColorService.PreparedPublicChatMessage highlighted = service.apply(
+            colorService.plain(text, "&f"),
+            text,
+            "global",
+            settings
+        );
+
+        String json = GsonComponentSerializer.gson().serialize(highlighted.toComponent()).toLowerCase(Locale.ROOT);
+
+        assertTrue(json.contains("\"color\":\"#f59e0b\""), "trade keyword should be highlighted");
+        assertTrue(json.contains("\"color\":\"#d4af37\""), "price followed by Chinese text should be highlighted");
+        assertTrue(json.contains("\"color\":\"#38bdf8\""), "quantity followed by Chinese text should be highlighted");
+        assertTrue(json.contains("\"color\":\"#c084fc\""), "time followed by Chinese text should be highlighted");
+        assertTrue(json.contains("\"color\":\"#34d399\""), "comma-separated coordinates should be highlighted");
+
+        String dateJson = GsonComponentSerializer.gson().serialize(service.apply(
+            colorService.plain("维护日期2026/07/22", "&f"),
+            "维护日期2026/07/22",
+            "global",
+            settings
+        ).toComponent()).toLowerCase(Locale.ROOT);
+        assertFalse(dateJson.contains("\"color\":\"#34d399\""), "dates must not be treated as coordinates");
+    }
+
+    private KeywordHighlightRule keyword(String id, String match, String color) {
+        return new KeywordHighlightRule(
+            id,
+            true,
+            100,
+            List.of("*"),
+            "literal",
+            match,
+            List.of(),
+            false,
+            false,
+            color,
+            List.of(),
+            List.of(),
+            "",
+            "",
+            ""
+        );
     }
 }

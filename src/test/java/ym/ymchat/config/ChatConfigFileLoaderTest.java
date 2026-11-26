@@ -53,6 +53,74 @@ class ChatConfigFileLoaderTest {
     }
 
     @Test
+    void bundledGlobalFormatUsesOnlyOneLuckPermsPrefix() throws Exception {
+        YamlConfiguration global = resourceYaml("channels/global.yml");
+
+        assertFalse(global.isConfigurationSection("Format.prefix"));
+        List<Map<?, ?>> names = global.getMapList("Format.name");
+        assertEquals(1, names.size());
+        assertEquals(
+            "%luckperms_prefix%{name_color}%player_name%{name_reset}",
+            names.getFirst().get("text")
+        );
+        assertEquals("&#FFFFFF", global.getString("Format.msg.default-color"));
+        assertEquals("&#AAAAAA", global.getString("Format.name-default-color"));
+        assertEquals(
+            List.of(java.util.Map.of("text", "&#FFFFFF: {message}")),
+            global.getMapList("Format.message.variants")
+        );
+
+        FileConfiguration loaded = new ChatConfigFileLoader(tempDir.toFile(), this::resource, warning -> { })
+            .load(resourceYaml("config.yml"));
+        assertEquals("&#AAAAAA", new ChatConfigLoader().load(loaded).defaultNameColor(null));
+    }
+
+    @Test
+    void migratesExactLegacyBundledGlobalFormatInMemory() throws Exception {
+        writeLegacyShapedGlobalChannel("&#FFFFFF[&#00AAAA%multiverse-core_alias%&#FFFFFF]%tags_current% ");
+
+        FileConfiguration loaded = new ChatConfigFileLoader(tempDir.toFile(), this::resource, warning -> { })
+            .load(resourceYaml("config.yml"));
+        Map<?, ?> format = loaded.getMapList("Channels.Formats").getFirst();
+        List<?> names = (List<?>) format.get("name");
+
+        assertFalse(format.containsKey("prefix"));
+        assertEquals(1, names.size());
+        assertEquals(
+            "%luckperms_prefix%{name_color}%player_name%{name_reset}",
+            ((Map<?, ?>) names.getFirst()).get("text")
+        );
+    }
+
+    @Test
+    void migratesPreviousBundledGlobalMessageVariantsInMemory() throws Exception {
+        writePreviousBundledGlobalChannel();
+
+        FileConfiguration loaded = new ChatConfigFileLoader(tempDir.toFile(), this::resource, warning -> { })
+            .load(resourceYaml("config.yml"));
+        ChatPluginConfig loadedConfig = new ChatConfigLoader().load(loaded);
+        var format = loadedConfig.formats().getFirst();
+
+        assertEquals("&#FFFFFF", format.messageOptions().defaultColor());
+        assertEquals(1, format.messageVariants().size());
+        assertEquals("&#FFFFFF: {message}", format.messageVariants().getFirst().text());
+    }
+
+    @Test
+    void preservesCustomizedGlobalPrefix() throws Exception {
+        writeLegacyShapedGlobalChannel("&#FFFFFF[Custom] ");
+
+        FileConfiguration loaded = new ChatConfigFileLoader(tempDir.toFile(), this::resource, warning -> { })
+            .load(resourceYaml("config.yml"));
+        Map<?, ?> format = loaded.getMapList("Channels.Formats").getFirst();
+        Map<?, ?> prefix = (Map<?, ?>) format.get("prefix");
+        List<?> names = (List<?>) format.get("name");
+
+        assertEquals("&#FFFFFF[Custom] ", prefix.get("text"));
+        assertEquals(2, names.size());
+    }
+
+    @Test
     void readsExistingLegacySidecarFilesWhenRootConfigOmitsSections() throws Exception {
         YamlConfiguration root = resourceYaml("config.yml");
         root.set("Channels", null);
@@ -120,7 +188,9 @@ class ChatConfigFileLoaderTest {
         assertEquals(3, loaded.getMapList("Channels.Formats").size());
         assertEquals("staff", loaded.getMapList("Channels.List").get(3).get("id"));
         assertEquals("megaphones.yml", loaded.getString("Megaphone.Data-File"));
-        assertEquals("&#FFFFFF: &#E0E0E0{message}", loadedConfig.formats().getFirst().messageVariants().get(3).text());
+        assertEquals(1, loadedConfig.formats().getFirst().messageVariants().size());
+        assertEquals("&#FFFFFF: {message}", loadedConfig.formats().getFirst().messageVariants().getFirst().text());
+        assertEquals("&#FFFFFF", loadedConfig.formats().getFirst().messageOptions().defaultColor());
         assertEquals("#FF55FF", loadedConfig.colorChatSettings().fixedSettings().findRgbColor("pink").value());
         assertEquals("#FF55FF", loadedConfig.nameColorSettings().findRgbColor("pink").value());
         assertTrue(warnings.isEmpty(), warnings::toString);
@@ -429,6 +499,72 @@ class ChatConfigFileLoaderTest {
         YamlConfiguration configuration = new YamlConfiguration();
         configuration.loadFromString(Files.readString(Path.of("src/main/resources").resolve(path), StandardCharsets.UTF_8));
         return configuration;
+    }
+
+    private void writeLegacyShapedGlobalChannel(String prefixText) throws IOException {
+        Path channels = tempDir.resolve("channels");
+        Files.createDirectories(channels);
+        Files.writeString(channels.resolve("global.yml"), """
+            id: global
+            display: '&#777777[&#33CCFF全服&#777777] '
+            target: ALL
+            cross-server: false
+            Format:
+              id: default
+              condition: ~
+              priority: 100
+              msg:
+                default-color: '&f'
+              prefix:
+                text: '%s'
+                hover: '&#FFB833点击请求传送'
+                command: '/tpa %%player_name%%'
+              name:
+                - condition: 'player op'
+                  text: '%%luckperms_prefix%%{name_color}%%player_name%%{name_reset}'
+                  hover: |-
+                    &#B0B0B0网络延迟: &#55E690%%player_ping%% 毫秒
+                    &#B0B0B0当前血量: &#FF6B6B%%player_health_rounded%% ❤
+                    &#FFD700点击提及这名玩家
+                  suggest: '@%%player_name%% '
+                - text: '%%luckperms_prefix%%{name_color}%%player_name%%{name_reset}'
+                  hover: |-
+                    &#B0B0B0网络延迟: &#55E690%%player_ping%% 毫秒
+                    &#B0B0B0当前血量: &#FF6B6B%%player_health_rounded%% ❤
+                    &#FFD700点击提及这名玩家
+                  suggest: '@%%player_name%% '
+              message:
+                variants:
+                  - text: '&#FFFFFF: &#E0E0E0{message}'
+            """.formatted(prefixText), StandardCharsets.UTF_8);
+    }
+
+    private void writePreviousBundledGlobalChannel() throws IOException {
+        Path channels = tempDir.resolve("channels");
+        Files.createDirectories(channels);
+        Files.writeString(channels.resolve("global.yml"), """
+            id: global
+            display: '&#777777[&#33CCFF全服&#777777] '
+            target: ALL
+            cross-server: false
+            Format:
+              id: default
+              condition: ~
+              priority: 100
+              msg:
+                default-color: '&f'
+              name:
+                - text: '%luckperms_prefix%{name_color}%player_name%{name_reset}'
+              message:
+                variants:
+                  - condition: 'perm "group.admin"'
+                    text: '&#FFFFFF: &#FF6B6B{message}'
+                  - condition: 'perm "group.vip4"'
+                    text: '&#FFFFFF: &#D9A7FF{message}'
+                  - condition: 'perm "group.vip1"'
+                    text: '&#FFFFFF: &#F2D349{message}'
+                  - text: '&#FFFFFF: &#E0E0E0{message}'
+            """, StandardCharsets.UTF_8);
     }
 
     private InputStream resource(String path) {

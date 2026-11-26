@@ -23,6 +23,30 @@ import ym.ymchat.service.color.PlayerColorService;
 class ChatRendererTest {
 
     @Test
+    void rendersGradientFromWorldAliasPlaceholder() throws Exception {
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("Channels.List", List.of(Map.of("id", "global", "format", "default")));
+        yaml.set("Channels.Formats", List.of(Map.of(
+            "id", "default", "channel", "global", "priority", 10,
+            "name", List.of(Map.of("text", "<#A5ABB4>[%worldalias_alias%] Tu_Zi")),
+            "message", Map.of("variants", List.of(Map.of("text", "{message}")))
+        )));
+        ChatPluginConfig config = new ChatConfigLoader().load(yaml);
+        ChatRenderer renderer = new ChatRenderer(
+            (player, input) -> input.replace("%worldalias_alias%", "<gradient:#66C4B1:#E7BE72>石址</gradient>"),
+            null
+        );
+        Component rendered = renderer.render(fakePlayer(), config.defaultChannel(), Component.text("hello"), config).component();
+        String json = GsonComponentSerializer.gson().serialize(rendered);
+        assertTrue(json.toLowerCase(Locale.ROOT).contains("#66c4b1"), json);
+        assertTrue(json.toLowerCase(Locale.ROOT).contains("#e7be72"), json);
+        assertFalse(json.contains("gradient"));
+        assertTrue(json.contains("] Tu_Zi"));
+        java.nio.file.Path evidence = java.nio.file.Path.of("build", "gradient-render.json");
+        java.nio.file.Files.writeString(evidence, json);
+    }
+
+    @Test
     void skipsCrossServerPrefixWhenItContainsLocalServerOrWorldPlaceholders() {
         SectionStyle section = new SectionStyle("~", "&f[&3%multiverse-core_alias%&f]%tags_current% ", null, null, null, null, null);
 
@@ -52,7 +76,7 @@ class ChatRendererTest {
             (player, input) -> input
                 .replace("%luckperms_prefix%", "&6[VIP] ")
                 .replace("%player_name%", "Alice"),
-            (player, ignored) -> new PlayerColorService.ResolvedColor(
+            (player, ignored, defaultColor) -> new PlayerColorService.ResolvedColor(
                 "&#FF00FF",
                 PlayerColorService.ColorSource.MANUAL_RGB,
                 PlayerColorPreference.rgb("pink"),
@@ -90,7 +114,7 @@ class ChatRendererTest {
             (player, input) -> input
                 .replace("%luckperms_prefix%", "&6[VIP] ")
                 .replace("%player_name%", "Al"),
-            (player, ignored) -> new PlayerColorService.ResolvedColor(
+            (player, ignored, defaultColor) -> new PlayerColorService.ResolvedColor(
                 "&#AA1122",
                 PlayerColorService.ColorSource.MANUAL_RGB,
                 PlayerColorPreference.rgb("rainbow"),
@@ -112,6 +136,40 @@ class ChatRendererTest {
         assertTrue(json.contains("\"color\":\"#2244cc\""));
         assertFalse(json.contains("\"text\":\"[vip] \",\"color\":\"#aa1122\""));
         assertFalse(json.contains("\"text\":\"[vip] \",\"color\":\"#2244cc\""));
+    }
+
+    @Test
+    void rendersConfiguredDefaultNameColorFromGlobalFormat() {
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("Channels.List", List.of(Map.of("id", "global", "format", "default")));
+        yaml.set("Channels.Formats", List.of(Map.of(
+            "id", "default",
+            "channel", "global",
+            "priority", 10,
+            "name-default-color", "&#789ABC",
+            "name", List.of(Map.of("text", "{name_color}%player_name%{name_reset}")),
+            "message", Map.of("variants", List.of(Map.of("text", "&#FFFFFF: {message}")))
+        )));
+        ChatPluginConfig config = new ChatConfigLoader().load(yaml);
+        ChatRenderer renderer = new ChatRenderer(
+            (player, input) -> input.replace("%player_name%", "Alice"),
+            (player, ignored, defaultColor) -> new PlayerColorService.ResolvedColor(
+                defaultColor,
+                PlayerColorService.ColorSource.RULE_DEFAULT,
+                null,
+                null
+            )
+        );
+
+        ChatRenderer.RenderedChat rendered = renderer.render(
+            fakePlayer(),
+            config.defaultChannel(),
+            Component.text("hello"),
+            config
+        );
+        String json = GsonComponentSerializer.gson().serialize(rendered.component()).toLowerCase(Locale.ROOT);
+
+        assertTrue(json.contains("\"color\":\"#789abc\""));
     }
 
     private Player fakePlayer() {

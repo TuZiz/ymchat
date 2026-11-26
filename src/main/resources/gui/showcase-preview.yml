@@ -12,11 +12,11 @@ Inventory:
 Ender-Chest:
   Title: '&#555555%player_name% 的末影箱快照'
   Shape:
-    - "#########"
+    - "####S####"
     - "eeeeeeeee"
     - "eeeeeeeee"
     - "eeeeeeeee"
-    - "###S#X###"
+    - "####X####"
 
 # Key 定义静态按钮；实际物品槽由代码按 Shape 中的 a/s/h/e/o 填充。
 Key:

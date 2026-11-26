@@ -4,6 +4,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import ym.ymchat.YmChatPlugin;
 
@@ -18,6 +19,11 @@ public final class PlayerColorLifecycleListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onAsyncPlayerPreLogin(AsyncPlayerPreLoginEvent event) {
         plugin.getPlayerColorPreferenceRepository().preloadBlocking(event.getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        plugin.getPlatformBridge().runForPlayer(event.getPlayer(), () -> plugin.refreshColoredName(event.getPlayer()));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

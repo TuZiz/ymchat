@@ -29,6 +29,26 @@ public final class ChatConfigFileLoader {
         "channels/world.yml",
         "channels/staff.yml"
     );
+    private static final String LEGACY_GLOBAL_PREFIX_TEXT =
+        "&#FFFFFF[&#00AAAA%multiverse-core_alias%&#FFFFFF]%tags_current% ";
+    private static final String LEGACY_GLOBAL_PREFIX_HOVER = "&#FFB833点击请求传送";
+    private static final String LEGACY_GLOBAL_PREFIX_COMMAND = "/tpa %player_name%";
+    private static final String DEFAULT_GLOBAL_NAME_TEXT =
+        "%luckperms_prefix%{name_color}%player_name%{name_reset}";
+    private static final String DEFAULT_GLOBAL_NAME_HOVER =
+        "&#B0B0B0网络延迟: &#55E690%player_ping% 毫秒\n"
+            + "&#B0B0B0当前血量: &#FF6B6B%player_health_rounded% ❤\n"
+            + "&#FFD700点击提及这名玩家";
+    private static final String DEFAULT_GLOBAL_NAME_SUGGEST = "@%player_name% ";
+    private static final List<Map<String, String>> PREVIOUS_GLOBAL_MESSAGE_VARIANTS = List.of(
+        Map.of("condition", "perm \"group.admin\"", "text", "&#FFFFFF: &#FF6B6B{message}"),
+        Map.of("condition", "perm \"group.vip4\"", "text", "&#FFFFFF: &#D9A7FF{message}"),
+        Map.of("condition", "perm \"group.vip1\"", "text", "&#FFFFFF: &#F2D349{message}"),
+        Map.of("text", "&#FFFFFF: &#E0E0E0{message}")
+    );
+    private static final List<Map<String, String>> DEFAULT_GLOBAL_MESSAGE_VARIANTS = List.of(
+        Map.of("text", "&#FFFFFF: {message}")
+    );
 
     static {
         DEFAULT_FILES.put("Channels", "channels");
@@ -348,10 +368,63 @@ public final class ChatConfigFileLoader {
         List<Object> list = new ArrayList<>();
         for (File file : files) {
             YamlConfiguration child = loadYaml(file);
+            migrateLegacyBundledGlobalFormat(child);
             appendChannelFile(child, channels, list);
         }
         channels.set("List", list);
         copyChannelBundle(channels, merged);
+    }
+
+    private void migrateLegacyBundledGlobalFormat(YamlConfiguration channel) {
+        if (!"global".equals(channel.getString("id"))) {
+            return;
+        }
+        ConfigurationSection format = channel.getConfigurationSection("Format");
+        if (format == null || !"default".equals(format.getString("id"))) {
+            return;
+        }
+        migrateLegacyGlobalPrefix(format);
+        migratePreviousGlobalMessageVariants(format);
+    }
+
+    private void migrateLegacyGlobalPrefix(ConfigurationSection format) {
+        ConfigurationSection prefix = format.getConfigurationSection("prefix");
+        if (prefix == null
+            || !Set.of("text", "hover", "command").equals(prefix.getKeys(false))
+            || !LEGACY_GLOBAL_PREFIX_TEXT.equals(prefix.getString("text"))
+            || !LEGACY_GLOBAL_PREFIX_HOVER.equals(prefix.getString("hover"))
+            || !LEGACY_GLOBAL_PREFIX_COMMAND.equals(prefix.getString("command"))) {
+            return;
+        }
+
+        List<Map<?, ?>> names = format.getMapList("name");
+        Map<String, String> operatorName = Map.of(
+            "condition", "player op",
+            "text", DEFAULT_GLOBAL_NAME_TEXT,
+            "hover", DEFAULT_GLOBAL_NAME_HOVER,
+            "suggest", DEFAULT_GLOBAL_NAME_SUGGEST
+        );
+        Map<String, String> defaultName = Map.of(
+            "text", DEFAULT_GLOBAL_NAME_TEXT,
+            "hover", DEFAULT_GLOBAL_NAME_HOVER,
+            "suggest", DEFAULT_GLOBAL_NAME_SUGGEST
+        );
+        if (names.size() != 2 || !operatorName.equals(names.get(0)) || !defaultName.equals(names.get(1))) {
+            return;
+        }
+
+        format.set("prefix", null);
+        format.set("name", List.of(defaultName));
+    }
+
+    private void migratePreviousGlobalMessageVariants(ConfigurationSection format) {
+        if (!PREVIOUS_GLOBAL_MESSAGE_VARIANTS.equals(format.getMapList("message.variants"))) {
+            return;
+        }
+        format.set("message.variants", DEFAULT_GLOBAL_MESSAGE_VARIANTS);
+        if ("&f".equalsIgnoreCase(format.getString("msg.default-color", ""))) {
+            format.set("msg.default-color", "&#FFFFFF");
+        }
     }
 
     private void copyBundledDefaultChannels(YamlConfiguration merged) {

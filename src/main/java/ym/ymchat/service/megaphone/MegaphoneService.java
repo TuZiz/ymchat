@@ -145,6 +145,7 @@ public final class MegaphoneService {
             }
             runSenderTask(sender, () -> {
                 if (!sender.isOnline()) {
+                    refundFailedAnnouncement(sender, modeSettings.cost(), "sender went offline before broadcast");
                     return;
                 }
                 if (!result.allowed()) {
@@ -157,11 +158,17 @@ public final class MegaphoneService {
                     return;
                 }
 
-                String sanitized = message.trim();
-                switch (mode) {
-                    case CHAT -> broadcastChat(sender, sanitized, modeSettings);
-                    case TITLE -> broadcastTitle(sender, sanitized, modeSettings);
-                    case BOSSBAR -> broadcastBossBar(sender, sanitized, modeSettings);
+                try {
+                    String sanitized = message.trim();
+                    switch (mode) {
+                        case CHAT -> broadcastChat(sender, sanitized, modeSettings);
+                        case TITLE -> broadcastTitle(sender, sanitized, modeSettings);
+                        case BOSSBAR -> broadcastBossBar(sender, sanitized, modeSettings);
+                    }
+                } catch (RuntimeException exception) {
+                    plugin.getLogger().warning("Failed to broadcast megaphone after reserving balance: " + exception.getMessage());
+                    refundFailedAnnouncement(sender, modeSettings.cost(), "broadcast failed");
+                    return;
                 }
                 send(
                     sender,
@@ -171,6 +178,16 @@ public final class MegaphoneService {
                     "balance", String.valueOf(result.balance())
                 );
             });
+        });
+    }
+
+    private void refundFailedAnnouncement(Player sender, int amount, String reason) {
+        balanceStore.give(sender, Math.max(0, amount)).whenComplete((balance, throwable) -> {
+            if (throwable != null) {
+                plugin.getLogger().severe("Failed to refund megaphone balance for " + sender.getUniqueId() + " after " + reason + ": " + throwable.getMessage());
+                return;
+            }
+            runSenderTask(sender, () -> send(sender, "commands.ymchat.megaphone.refunded", "balance", String.valueOf(balance)));
         });
     }
 
@@ -317,11 +334,18 @@ public final class MegaphoneService {
         String resolved = template == null || template.isBlank() ? "%message%" : template;
         String withMessageToken = resolved.replace("%message%", MESSAGE_TOKEN_PLACEHOLDER);
         String withPlaceholders = PlaceholderResolver.resolve(sender, withMessageToken);
-        return ColorGradientUtil.applyNameColorTokens(withPlaceholders, resolveNameColor(sender), "&f")
+        String nameDefaultColor = plugin.getChatConfig() == null
+            ? PlayerColorService.DEFAULT_NAME_COLOR
+            : plugin.getChatConfig().defaultNameColor(sender);
+        return ColorGradientUtil.applyNameColorTokens(
+            withPlaceholders,
+            resolveNameColor(sender, nameDefaultColor),
+            nameDefaultColor
+        )
             .replace(MESSAGE_TOKEN_PLACEHOLDER, message);
     }
 
-    private PlayerColorService.ResolvedColor resolveNameColor(Player sender) {
+    private PlayerColorService.ResolvedColor resolveNameColor(Player sender, String defaultColor) {
         PlayerColorService colorService = plugin.getPlayerColorService();
         if (colorService == null || plugin.getChatConfig() == null) {
             return null;
@@ -330,7 +354,7 @@ public final class MegaphoneService {
             sender,
             ColorScope.NAME,
             plugin.getChatConfig().nameColorSettings(),
-            "&f"
+            defaultColor
         );
     }
 
@@ -394,7 +418,7 @@ public final class MegaphoneService {
             });
             return;
         }
-        Bukkit.getScheduler().runTask(plugin, task);
+        plugin.getPlatformBridge().runGlobal(task);
     }
 
     private boolean hasPermission(CommandSender sender, String permission) {

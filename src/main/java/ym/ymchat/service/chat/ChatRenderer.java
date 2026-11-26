@@ -6,8 +6,6 @@ import java.util.function.BiFunction;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.ClickEvent;
-import net.kyori.adventure.text.event.HoverEvent;
-import net.kyori.adventure.text.format.Style;
 import org.bukkit.entity.Player;
 import ym.ymchat.config.chat.ChatChannel;
 import ym.ymchat.config.ChatPluginConfig;
@@ -35,7 +33,7 @@ public final class ChatRenderer {
     private final NameColorProvider nameColorProvider;
 
     public ChatRenderer(DependencyBridge dependencyBridge) {
-        this(dependencyBridge, (player, config) -> null);
+        this(dependencyBridge, (player, config, defaultColor) -> null);
     }
 
     public ChatRenderer(DependencyBridge dependencyBridge, NameColorProvider nameColorProvider) {
@@ -43,7 +41,7 @@ public final class ChatRenderer {
         this.placeholderResolver = dependencyBridge == null
             ? (player, input) -> input
             : dependencyBridge::resolvePlaceholders;
-        this.nameColorProvider = nameColorProvider == null ? (player, config) -> null : nameColorProvider;
+        this.nameColorProvider = nameColorProvider == null ? (player, config, defaultColor) -> null : nameColorProvider;
     }
 
     ChatRenderer(
@@ -52,12 +50,13 @@ public final class ChatRenderer {
     ) {
         this.dependencyBridge = null;
         this.placeholderResolver = placeholderResolver == null ? (player, input) -> input : placeholderResolver;
-        this.nameColorProvider = nameColorProvider == null ? (player, config) -> null : nameColorProvider;
+        this.nameColorProvider = nameColorProvider == null ? (player, config, defaultColor) -> null : nameColorProvider;
     }
 
     public RenderedChat render(Player sender, ChatChannel channel, Component messageComponent, ChatPluginConfig config) {
         String formatId = channel.format() == null ? "" : channel.format();
         FormatRule rule = config.firstMatching(sender, channel.id(), formatId);
+        String nameDefaultColor = effectiveNameDefaultColor(sender, config, rule);
         Component result = Component.empty();
 
         if (config.showChannelDisplay() && channel.display() != null && !channel.display().isBlank()) {
@@ -66,12 +65,12 @@ public final class ChatRenderer {
 
         SectionStyle prefixSection = rule.firstPrefixVariant(sender);
         if (prefixSection.hasText()) {
-            result = result.append(buildStaticSection(sender, prefixSection, config, false));
+            result = result.append(buildStaticSection(sender, prefixSection, config, false, nameDefaultColor));
         }
 
         SectionStyle nameSection = rule.firstNameVariant(sender);
         if (nameSection.hasText()) {
-            result = result.append(buildStaticSection(sender, nameSection, config, true));
+            result = result.append(buildStaticSection(sender, nameSection, config, true, nameDefaultColor));
         }
 
         result = result.append(buildMessageSection(sender, messageComponent, rule.messageOptions(), rule.firstMessageVariant(sender)));
@@ -81,36 +80,42 @@ public final class ChatRenderer {
     public Component renderCrossServer(Player sender, ChatChannel channel, Component messageComponent, ChatPluginConfig config) {
         String formatId = channel.format() == null ? "" : channel.format();
         FormatRule rule = config.firstMatching(sender, channel.id(), formatId);
+        String nameDefaultColor = effectiveNameDefaultColor(sender, config, rule);
         Component result = Component.empty();
 
         SectionStyle prefixSection = rule.firstPrefixVariant(sender);
         if (shouldIncludeCrossServerPrefix(prefixSection)) {
-            result = result.append(buildStaticSection(sender, prefixSection, config, false));
+            result = result.append(buildStaticSection(sender, prefixSection, config, false, nameDefaultColor));
         }
 
         SectionStyle nameSection = rule.firstNameVariant(sender);
         if (nameSection.hasText()) {
-            result = result.append(buildStaticSection(sender, nameSection, config, true));
+            result = result.append(buildStaticSection(sender, nameSection, config, true, nameDefaultColor));
         }
 
         return result.append(buildMessageSection(sender, messageComponent, rule.messageOptions(), rule.firstMessageVariant(sender)));
     }
 
     public Component plainMessageComponent(String rawMessage, String defaultColor) {
-        Style style = RichText.styleOf(defaultColor);
-        return Component.text(rawMessage).style(style == null ? Style.empty() : style);
+        return RichText.applyStyle(Component.text(rawMessage), defaultColor);
     }
 
-    private Component buildStaticSection(Player player, SectionStyle section, ChatPluginConfig config, boolean nameSection) {
-        Component component = RichText.deserialize(resolveSectionText(player, section.text(), config, nameSection));
+    private Component buildStaticSection(
+        Player player,
+        SectionStyle section,
+        ChatPluginConfig config,
+        boolean nameSection,
+        String nameDefaultColor
+    ) {
+        Component component = RichText.deserialize(resolveSectionText(player, section.text(), config, nameSection, nameDefaultColor));
 
         if (section.hover() != null && !section.hover().isBlank()) {
-            component = component.hoverEvent(HoverEvent.showText(RichText.deserialize(resolve(player, section.hover()))));
+            component = RichText.applyHover(component, RichText.deserialize(resolve(player, section.hover())));
         }
 
         ClickEvent clickEvent = createClickEvent(player, section.command(), section.suggest(), section.url(), section.copy());
         if (clickEvent != null) {
-            component = component.clickEvent(clickEvent);
+            component = RichText.applyClick(component, clickEvent);
         }
         return component;
     }
@@ -128,10 +133,10 @@ public final class ChatRenderer {
 
         Component resolvedMessage = messageComponent;
         if (hover != null) {
-            resolvedMessage = resolvedMessage.hoverEvent(HoverEvent.showText(RichText.deserialize(resolve(player, hover))));
+            resolvedMessage = RichText.applyHover(resolvedMessage, RichText.deserialize(resolve(player, hover)));
         }
         if (clickEvent != null) {
-            resolvedMessage = resolvedMessage.clickEvent(clickEvent);
+            resolvedMessage = RichText.applyClick(resolvedMessage, clickEvent);
         }
 
         if (!template.contains("{message}")) {
@@ -159,10 +164,10 @@ public final class ChatRenderer {
     private Component applyInteractive(Component component, String hover, ClickEvent clickEvent, Player player) {
         Component result = component;
         if (hover != null) {
-            result = result.hoverEvent(HoverEvent.showText(RichText.deserialize(resolve(player, hover))));
+            result = RichText.applyHover(result, RichText.deserialize(resolve(player, hover)));
         }
         if (clickEvent != null) {
-            result = result.clickEvent(clickEvent);
+            result = RichText.applyClick(result, clickEvent);
         }
         return result;
     }
@@ -187,12 +192,27 @@ public final class ChatRenderer {
         return placeholderResolver.apply(player, input);
     }
 
-    private String resolveSectionText(Player player, String input, ChatPluginConfig config, boolean nameSection) {
+    private String resolveSectionText(
+        Player player,
+        String input,
+        ChatPluginConfig config,
+        boolean nameSection,
+        String nameDefaultColor
+    ) {
         if (!nameSection || input == null || (!input.contains("{name_color}") && !input.contains("{name_reset}"))) {
             return resolve(player, input);
         }
-        PlayerColorService.ResolvedColor resolvedColor = nameColorProvider.resolve(player, config);
-        return ColorGradientUtil.applyNameColorTokens(resolve(player, input), resolvedColor, "&f");
+        PlayerColorService.ResolvedColor resolvedColor = nameColorProvider.resolve(player, config, nameDefaultColor);
+        return ColorGradientUtil.applyNameColorTokens(
+            resolve(player, input),
+            resolvedColor,
+            nameDefaultColor
+        );
+    }
+
+    private String effectiveNameDefaultColor(Player player, ChatPluginConfig config, FormatRule rule) {
+        String configured = rule.nameDefaultColor();
+        return configured == null || configured.isBlank() ? config.defaultNameColor(player) : configured;
     }
 
     static boolean shouldIncludeCrossServerPrefix(SectionStyle section) {
@@ -221,6 +241,6 @@ public final class ChatRenderer {
     @FunctionalInterface
     public interface NameColorProvider {
 
-        PlayerColorService.ResolvedColor resolve(Player player, ChatPluginConfig config);
+        PlayerColorService.ResolvedColor resolve(Player player, ChatPluginConfig config, String defaultColor);
     }
 }

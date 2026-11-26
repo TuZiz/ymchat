@@ -9,6 +9,16 @@ import org.bukkit.inventory.ItemStack;
 
 public final class ShowcaseSnapshotCodec {
 
+    public String encodeItem(ItemStack item) {
+        YamlConfiguration configuration = new YamlConfiguration();
+        writeItem(configuration, "item", cloneItem(item));
+        return configuration.saveToString();
+    }
+
+    public ItemStack decodeItem(String payload) {
+        return readItem(load(payload).getConfigurationSection("item"));
+    }
+
     public String encodeInventory(ItemStack[] storageContents, ItemStack[] armorContents, ItemStack offHand) {
         YamlConfiguration configuration = new YamlConfiguration();
         writeArray(configuration, "storage", storageContents);
@@ -90,7 +100,7 @@ public final class ShowcaseSnapshotCodec {
         }
         try {
             return cloneItem(ItemStack.deserialize(values));
-        } catch (IllegalArgumentException ignored) {
+        } catch (RuntimeException ignored) {
             return null;
         }
     }

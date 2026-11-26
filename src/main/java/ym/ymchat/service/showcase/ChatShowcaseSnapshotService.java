@@ -26,6 +26,24 @@ public final class ChatShowcaseSnapshotService implements SnapshotGateway {
     }
 
     @Override
+    public String createItemSnapshot(ShowcaseSource source, long now) {
+        cleanupExpiredLocal(Instant.ofEpochMilli(now));
+        String snapshotId = UUID.randomUUID().toString();
+        ShowcaseStoredSnapshot snapshot = new ShowcaseStoredSnapshot(
+            snapshotId,
+            "item",
+            currentServerId(),
+            currentServerName(),
+            source.playerId(),
+            source.playerName(),
+            codec.encodeItem(source.mainHand()),
+            Instant.ofEpochMilli(now)
+        );
+        storeSnapshot(snapshot);
+        return snapshotId;
+    }
+
+    @Override
     public String createInventorySnapshot(ShowcaseSource source, long now) {
         cleanupExpiredLocal(Instant.ofEpochMilli(now));
         String snapshotId = UUID.randomUUID().toString();
@@ -80,7 +98,7 @@ public final class ChatShowcaseSnapshotService implements SnapshotGateway {
             return;
         }
 
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.getPlatformBridge().runAsync(() -> {
             try {
                 ShowcaseStoredSnapshot storedSnapshot = plugin.getCrossServerChatService().findShowcaseSnapshot(snapshotId, snapshotType.storageName());
                 plugin.getPlatformBridge().runForPlayer(viewer, () -> {
@@ -112,9 +130,19 @@ public final class ChatShowcaseSnapshotService implements SnapshotGateway {
             return;
         }
         switch (snapshotType) {
+            case ITEM -> openItemSnapshot(viewer, snapshot);
             case INVENTORY -> previewGuiService.openInventory(viewer, snapshot, codec.decodeInventory(snapshot.payloadJson()));
             case ENDER_CHEST -> previewGuiService.openEnderChest(viewer, snapshot, codec.decodeEnderChest(snapshot.payloadJson()));
         }
+    }
+
+    private void openItemSnapshot(Player viewer, ShowcaseStoredSnapshot snapshot) {
+        var item = codec.decodeItem(snapshot.payloadJson());
+        if (item == null || item.getType().isAir()) {
+            CommandMessages.sendKey(plugin, viewer, "commands.ymchat.showcase.open-failed");
+            return;
+        }
+        previewGuiService.openItem(viewer, snapshot, item);
     }
 
     private void storeSnapshot(ShowcaseStoredSnapshot snapshot) {
@@ -165,6 +193,7 @@ public final class ChatShowcaseSnapshotService implements SnapshotGateway {
     }
 
     private enum SnapshotType {
+        ITEM("item"),
         INVENTORY("inventory"),
         ENDER_CHEST("ender-chest");
 

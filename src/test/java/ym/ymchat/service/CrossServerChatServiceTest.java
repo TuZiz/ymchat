@@ -147,7 +147,28 @@ class CrossServerChatServiceTest {
         assertTrue(json.contains("suggest_command"));
     }
 
+    @Test
+    void remoteHighlightFallbackSupportsExtendedHighlightColors() {
+        Component rendered = Component.empty()
+            .append(Component.text("Alice", NamedTextColor.WHITE))
+            .append(Component.text(": ").append(Component.text("sell diamond", NamedTextColor.WHITE)));
+
+        Component highlighted = CrossServerMessageHighlighter.apply(
+            rendered,
+            "cross-server",
+            new PublicChatHighlightService(),
+            literalSellHighlightSettings("<#12AB34>")
+        );
+        String json = GsonComponentSerializer.gson().serialize(highlighted).toLowerCase(Locale.ROOT);
+
+        assertTrue(json.contains("\"color\":\"#12ab34\""));
+    }
+
     private static PublicChatHighlightSettings literalSellHighlightSettings() {
+        return literalSellHighlightSettings("&#FF0000");
+    }
+
+    private static PublicChatHighlightSettings literalSellHighlightSettings(String color) {
         return new PublicChatHighlightSettings(
             true,
             List.of("*"),
@@ -161,7 +182,7 @@ class CrossServerChatServiceTest {
                 List.of(),
                 false,
                 false,
-                "&#FF0000",
+                color,
                 List.of(),
                 List.of(),
                 "",

@@ -9,13 +9,21 @@ import ym.ymchat.config.chat.AntiSpamSettings;
 
 public final class AntiSpamService {
 
-    private final Map<UUID, SpamState> states = new ConcurrentHashMap<>();
+    private final Map<StateKey, SpamState> states = new ConcurrentHashMap<>();
 
     public CheckResult check(Player player, String rawMessage, AntiSpamSettings settings) {
-        return check(player.getUniqueId(), player.hasPermission(settings.bypassPermission()), rawMessage, settings);
+        return check(player, rawMessage, settings, "public");
+    }
+
+    public CheckResult check(Player player, String rawMessage, AntiSpamSettings settings, String scope) {
+        return check(player.getUniqueId(), player.hasPermission(settings.bypassPermission()), rawMessage, settings, scope);
     }
 
     CheckResult check(UUID playerId, boolean bypass, String rawMessage, AntiSpamSettings settings) {
+        return check(playerId, bypass, rawMessage, settings, "public");
+    }
+
+    CheckResult check(UUID playerId, boolean bypass, String rawMessage, AntiSpamSettings settings, String scope) {
         if (!settings.enabled() || bypass) {
             return CheckResult.pass();
         }
@@ -26,15 +34,26 @@ public final class AntiSpamService {
         }
 
         long now = System.currentTimeMillis();
-        SpamState previous = states.get(playerId);
+        StateKey key = new StateKey(playerId, scope == null ? "public" : scope);
+        SpamState previous = states.get(key);
         if (previous != null) {
+            if (settings.blockDuplicate()
+                && settings.duplicateWindowMillis() > 0
+                && now - previous.lastMessageAt() < settings.duplicateWindowMillis()
+                && previous.normalizedMessage().equals(normalize(message))) {
+                return CheckResult.blocked(settings.duplicateMessage(), "duplicate");
+            }
             if (settings.cooldownMillis() > 0 && now - previous.lastMessageAt() < settings.cooldownMillis()) {
                 return CheckResult.blocked(settings.tooFastMessage(), "cooldown");
             }
         }
 
-        states.put(playerId, new SpamState(now, normalize(message)));
+        states.put(key, new SpamState(now, normalize(message)));
         return CheckResult.pass();
+    }
+
+    public void clear(UUID playerId) {
+        states.keySet().removeIf(key -> key.playerId().equals(playerId));
     }
 
     private String normalize(String message) {
@@ -42,6 +61,9 @@ public final class AntiSpamService {
     }
 
     private record SpamState(long lastMessageAt, String normalizedMessage) {
+    }
+
+    private record StateKey(UUID playerId, String scope) {
     }
 
     public record CheckResult(boolean allowed, String message, String reason) {

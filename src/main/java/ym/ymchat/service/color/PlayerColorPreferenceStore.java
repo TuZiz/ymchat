@@ -2,6 +2,9 @@ package ym.ymchat.service.color;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 import org.bukkit.configuration.file.YamlConfiguration;
 import ym.ymchat.YmChatPlugin;
@@ -74,10 +77,27 @@ public final class PlayerColorPreferenceStore implements PlayerColorPreferenceRe
     }
 
     private void flush() {
+        File parent = file.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+            throw new IllegalStateException("Failed to create player color data folder: " + parent);
+        }
+        File temporary = new File(file.getPath() + ".tmp");
         try {
-            configuration.save(file);
+            configuration.save(temporary);
+            if (file.isFile()) {
+                Files.copy(file.toPath(), new File(file.getPath() + ".bak").toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            try {
+                Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (IOException exception) {
             throw new IllegalStateException("Failed to save player color preferences", exception);
+        } finally {
+            if (temporary.isFile() && !temporary.delete()) {
+                temporary.deleteOnExit();
+            }
         }
     }
 }

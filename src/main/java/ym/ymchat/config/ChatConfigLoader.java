@@ -113,10 +113,11 @@ public final class ChatConfigLoader {
         String channel = asString(raw.get("channel"), "");
         String condition = asString(raw.get("condition"), "~");
         int priority = asInt(raw.get("priority"), 0);
+        String nameDefaultColor = asString(raw.get("name-default-color"), "");
 
         Map<?, ?> msgMap = asMap(raw.get("msg"));
         MessageOptions messageOptions = new MessageOptions(
-            asString(msgMap.get("default-color"), "&f"),
+            asString(msgMap.get("default-color"), "&#FFFFFF"),
             localizedString(msgMap.get("hover"), null),
             localizedString(msgMap.get("command"), null),
             localizedString(msgMap.get("suggest"), null),
@@ -152,7 +153,17 @@ public final class ChatConfigLoader {
             prefixVariants = List.of(SectionStyle.empty());
         }
 
-        return new FormatRule(id, channel, condition, priority, messageOptions, prefixVariants, nameVariants, messageVariants);
+        return new FormatRule(
+            id,
+            channel,
+            condition,
+            priority,
+            nameDefaultColor,
+            messageOptions,
+            prefixVariants,
+            nameVariants,
+            messageVariants
+        );
     }
 
     private CrossServerSettings parseCrossServer(FileConfiguration config) {
@@ -498,15 +509,15 @@ public final class ChatConfigLoader {
                     asString(map.get("id"), ""),
                     asBoolean(map.get("enabled"), true),
                     asInt(map.get("priority"), 0),
-                    rawStringList(map.get("channels")),
+                    highlightStringList(map.get("channels")),
                     asString(map.get("type"), "literal"),
                     asString(map.get("match"), ""),
-                    rawStringList(map.get("matches")),
+                    highlightStringList(map.get("matches")),
                     asBoolean(map.get("case-sensitive"), false),
                     asBoolean(map.get("whole-word"), false),
                     asString(map.get("color"), ""),
-                    rawStringList(map.get("formats")),
-                    rawStringList(map.get("hover")),
+                    highlightStringList(map.get("formats")),
+                    highlightStringList(map.get("hover")),
                     asString(map.get("suggest"), ""),
                     asString(map.get("command"), ""),
                     asString(map.get("copy"), "")
@@ -525,11 +536,11 @@ public final class ChatConfigLoader {
                     id,
                     patternSection.getBoolean(id + ".enabled", true),
                     patternSection.getInt(id + ".priority", 0),
-                    patternSection.getStringList(id + ".channels"),
-                    patternSection.getStringList(id + ".regexes"),
+                    highlightStringList(patternSection.get(id + ".channels")),
+                    highlightStringList(patternSection.get(id + ".regexes")),
                     patternSection.getString(id + ".color", ""),
-                    patternSection.getStringList(id + ".formats"),
-                    patternSection.getStringList(id + ".hover"),
+                    highlightStringList(patternSection.get(id + ".formats")),
+                    highlightStringList(patternSection.get(id + ".hover")),
                     patternSection.getString(id + ".suggest", ""),
                     patternSection.getString(id + ".command", ""),
                     patternSection.getString(id + ".copy", "")
@@ -632,6 +643,13 @@ public final class ChatConfigLoader {
             }
         }
         return result;
+    }
+
+    private List<String> highlightStringList(Object value) {
+        if (value instanceof String string) {
+            return string.isBlank() ? List.of() : List.of(string);
+        }
+        return rawStringList(value);
     }
 
     private String localizedConfigString(FileConfiguration config, String path, String fallback) {

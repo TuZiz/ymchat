@@ -16,6 +16,8 @@ import ym.ymchat.config.chat.PrivateMessageSettings;
 
 import ym.ymchat.service.text.PlaceholderResolver;
 import ym.ymchat.service.text.RichText;
+import ym.ymchat.service.color.PlayerColorService;
+import ym.ymchat.service.color.PublicChatColorService;
 public final class PrivateMessageService {
 
     private final YmChatPlugin plugin;
@@ -27,6 +29,18 @@ public final class PrivateMessageService {
     }
 
     public void sendPrivateMessage(Player sender, Player target, String rawMessage) {
+        var mute = plugin.getChatMuteService().find(sender.getUniqueId());
+        if (mute.isPresent()) {
+            var entry = mute.get();
+            CommandMessages.sendKey(
+                plugin,
+                sender,
+                "moderation.muted",
+                "remaining", ChatMuteService.formatRemaining(entry.untilEpochMillis()),
+                "reason", entry.reason().isBlank() ? plugin.getLanguageService().get("common.none") : entry.reason()
+            );
+            return;
+        }
         PrivateMessageSettings settings = plugin.getChatConfig().privateMessageSettings();
         if (!settings.enabled()) {
             CommandMessages.send(sender, settings.disabledMessage());
@@ -37,9 +51,21 @@ public final class PrivateMessageService {
             return;
         }
 
+        var colorSettings = plugin.getChatConfig().colorChatSettings();
+        PlayerColorService.ResolvedColor resolvedColor = plugin.getPlayerColorService().resolve(sender, colorSettings, "&f");
+        PublicChatColorService.PreparedPublicChatMessage prepared = plugin.getPublicChatColorService().prepare(
+            rawMessage,
+            "&f",
+            resolvedColor,
+            new PublicChatColorService.PermissionAccess(
+                sender.hasPermission(colorSettings.inlineSettings().legacyPermission()),
+                sender.hasPermission(colorSettings.inlineSettings().formatPermission()),
+                sender.hasPermission(colorSettings.inlineSettings().rgbPermission())
+            )
+        );
         TextFilterService.FilterResult filtered = plugin.getTextFilterService().apply(
             sender,
-            rawMessage,
+            prepared.visiblePlainText(),
             "private",
             "private",
             plugin.getChatConfig().filterSettings()
@@ -50,7 +76,17 @@ public final class PrivateMessageService {
             return;
         }
 
-        Component messageComponent = RichText.deserialize("&f" + filtered.message());
+        AntiSpamService.CheckResult antiSpam = plugin.getAntiSpamService().check(
+            sender, filtered.message(), plugin.getChatConfig().antiSpamSettings(), "private"
+        );
+        if (!antiSpam.allowed()) {
+            CommandMessages.send(sender, antiSpam.message());
+            return;
+        }
+
+        Component messageComponent = filtered.modified()
+            ? plugin.getPublicChatColorService().plain(filtered.message(), resolvedColor, "&f").toComponent()
+            : prepared.toComponent();
         PrivateMessageRule rule = settings.firstMatching(sender, target);
         Component senderMessage = renderTemplate(sender, target, rule.senderFormat(), messageComponent);
         Component receiverMessage = renderTemplate(sender, target, rule.receiverFormat(), messageComponent);
@@ -99,6 +135,11 @@ public final class PrivateMessageService {
 
     public boolean isSocialSpyEnabled(Player player) {
         return socialSpy.contains(player.getUniqueId());
+    }
+
+    public void clearRuntime(UUID playerId) {
+        socialSpy.remove(playerId);
+        lastContact.entrySet().removeIf(entry -> entry.getKey().equals(playerId) || entry.getValue().equals(playerId));
     }
 
     public String describeReplyTarget(Player player) {

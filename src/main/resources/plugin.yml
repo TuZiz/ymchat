@@ -16,6 +16,7 @@ softdepend:
   - PlaceholderAPI
   # 可选依赖插件名，安装后会在其后加载以便挂钩。
   - LuckPerms
+  - PlayerPoints
 # 插件注册的命令列表，决定 Bukkit 能识别哪些根命令。
 commands:
   # YmChat 主命令注册，包含 reload、channel、color、megaphone 和 logs 子命令。
@@ -23,7 +24,7 @@ commands:
     # 命令在 Bukkit 帮助信息中的中文说明。
     description: 'YmChat 主命令'
     # 命令用法提示，玩家输入错误时会展示。
-    usage: '/ymchat <reload|join|leave|status|channel|debug|color|namecolor|megaphone|logs>'
+    usage: '/ymchat <reload|join|leave|status|channel|debug|color|namecolor|megaphone|logs|mute|unmute>'
   # 频道切换命令注册，玩家可用中文别名快速切换聊天频道。
   channel:
     # 命令在 Bukkit 帮助信息中的中文说明。
@@ -150,6 +151,10 @@ permissions:
     default: op
   # RGB 内联权限，允许在聊天中使用十六进制颜色。
   ymchat.color.inline.rgb:
+    # 权限默认归属，true 为所有人，op 为管理员。
+    default: op
+  # 临时禁言管理权限，允许执行 mute 和 unmute。
+  ymchat.moderation.mute:
     # 权限默认归属，true 为所有人，op 为管理员。
     default: op
   # 固定聊天和名字颜色的具体权限节点会在加载 colors.yml 后动态注册。

@@ -12,7 +12,7 @@ Format:
   condition: ~
   priority: 100
   msg:
-    default-color: '&f'
+    default-color: '&#FFFFFF'
   prefix:
     text: '&#777777[&#FF6B6B管理&#777777] '
   name:

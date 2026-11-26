@@ -5,12 +5,15 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Predicate;
 import org.bukkit.entity.Player;
+import ym.ymchat.config.chat.FormatRule;
 import ym.ymchat.config.color.ColorChatSettings;
 import ym.ymchat.config.color.ColorPreset;
 import ym.ymchat.config.color.FixedColorSettings;
 
 public final class PlayerColorService {
 
+    public static final String DEFAULT_CHAT_COLOR = "&#FFFFFF";
+    public static final String DEFAULT_NAME_COLOR = FormatRule.FALLBACK_NAME_COLOR;
     public static final String USE_PERMISSION = ColorScope.CHAT.usePermission();
     public static final String NAME_USE_PERMISSION = ColorScope.NAME.usePermission();
 

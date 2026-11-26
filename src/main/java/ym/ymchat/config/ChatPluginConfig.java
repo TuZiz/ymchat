@@ -70,6 +70,15 @@ public record ChatPluginConfig(
         return firstMatching(player, "", "");
     }
 
+    public String defaultNameColor(Player player) {
+        ChatChannel globalChannel = channels.stream()
+            .filter(channel -> "global".equalsIgnoreCase(channel.id()))
+            .findFirst()
+            .orElseGet(this::defaultChannel);
+        String configured = firstMatching(player, globalChannel.id(), globalChannel.format()).nameDefaultColor();
+        return configured == null || configured.isBlank() ? FormatRule.FALLBACK_NAME_COLOR : configured;
+    }
+
     public ChatChannel defaultChannel() {
         ChatChannel configured = findChannel(defaultChannelId);
         return configured != null ? configured : channels.isEmpty() ? ChatChannel.global() : channels.getFirst();

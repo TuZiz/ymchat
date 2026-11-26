@@ -1,0 +1,257 @@
+# ========================================== #
+#               Color Menu UI                #
+# ========================================== #
+
+Titles:
+  shop:
+    chat: '&#111827聊天颜色商店'
+    name: '&#111827名字颜色商店'
+  wardrobe:
+    chat: '&#111827聊天颜色仓库'
+    name: '&#111827名字颜色仓库'
+
+# 菜单布局 (9x6)
+# i:信息 | r:恢复默认 | v:颜色商品区 | #:背景板
+# p:上一页 | o:脱下颜色 | x:返回主菜单 | n:下一页
+Shape:
+  - "####i###r"
+  - "#vvvvvvv#"
+  - "#vvvvvvv#"
+  - "#vvvvvvv#"
+  - "#vvvvvvv#"
+  - "p##ox###n"
+
+Key-Bindings:
+  '#': fill
+  'v': color
+  'i': info
+  'p': previous
+  'n': next
+  'r': reset
+  'o': off
+  'x': back
+
+# ========================================== #
+#               Basic Settings               #
+# ========================================== #
+
+Labels:
+  Scope:
+    chat: '聊天颜色'
+    name: '名字颜色'
+  View:
+    shop: '商店'
+    wardrobe: '仓库'
+  Color-Type:
+    legacy: '普通单色'
+    rgb: 'RGB 单色'
+    gradient: '多色渐变'
+    rainbow: '彩色'
+
+Default-Price: 580
+
+# 自动分档价格；Prices.<颜色ID> 可覆盖任意单个颜色
+Price-Tiers:
+  Legacy: 580
+  RGB: 780
+  Gradient: 980
+
+Prices:
+  rainbow: 1280
+
+Color-Ids:
+  - '0'
+  - '1'
+  - '2'
+  - '3'
+  - '4'
+  - '5'
+  - '6'
+  - '7'
+  - '8'
+  - '9'
+  - a
+  - b
+  - c
+  - d
+  - e
+  - f
+  - pink
+  - sky
+  - sakura
+  - mint
+  - lavender
+  - peach
+  - milk
+  - sunset
+  - ocean
+  - matcha
+  - coral
+  - champagne
+  - cyanine
+  - crimson
+  - aurora
+  - galaxy
+  - flame
+  - glacier
+  - neon
+  - candy
+  - emerald_wave
+  - amethyst_dream
+  - rose_gold
+  - twilight
+  - lemon_lime
+  - abyss
+  - rainbow
+
+Materials:
+  '0': BLACK_DYE
+  '1': BLUE_DYE
+  '2': GREEN_DYE
+  '3': CYAN_DYE
+  '4': RED_DYE
+  '5': PURPLE_DYE
+  '6': ORANGE_DYE
+  '7': LIGHT_GRAY_DYE
+  '8': GRAY_DYE
+  '9': BLUE_DYE
+  a: LIME_DYE
+  b: LIGHT_BLUE_DYE
+  c: RED_DYE
+  d: MAGENTA_DYE
+  e: YELLOW_DYE
+  f: WHITE_DYE
+  pink: PINK_DYE
+  sky: LIGHT_BLUE_DYE
+  sakura: CHERRY_LEAVES
+  mint: LIME_DYE
+  lavender: PURPLE_DYE
+  peach: ORANGE_DYE
+  milk: WHITE_DYE
+  sunset: RED_DYE
+  ocean: CYAN_DYE
+  matcha: GREEN_DYE
+  coral: TUBE_CORAL
+  champagne: GLOWSTONE_DUST
+  cyanine: BLUE_DYE
+  crimson: REDSTONE
+  aurora: AMETHYST_SHARD
+  galaxy: END_CRYSTAL
+  flame: BLAZE_POWDER
+  glacier: PACKED_ICE
+  neon: GLOW_INK_SAC
+  candy: MAGENTA_DYE
+  emerald_wave: EMERALD
+  amethyst_dream: AMETHYST_CLUSTER
+  rose_gold: COPPER_INGOT
+  twilight: ECHO_SHARD
+  lemon_lime: GLOW_BERRIES
+  abyss: HEART_OF_THE_SEA
+  rainbow: NETHER_STAR
+
+# ========================================== #
+#               Item Formatting              #
+# ========================================== #
+
+Item:
+  Name: '&#F2CC60&l✦ %color% &#F2CC60&l✦'
+
+Lore:
+  Owned:
+    - '  &#7B8496&m━━━━━━━━━━━━━━━━'
+    - '  &#CCCCCC已收录至你的颜色仓库，可随时切换'
+    - ''
+    - '  &#7B8496[ &#F0F6FC&l颜色信息 &#7B8496]'
+    - '  &#F2CC60✦ &#B9C0CC色彩类型: &#F0F6FC%color_type%'
+    - '  &#58A6FF♦ &#B9C0CC适用位置: &#F0F6FC%scope_name%'
+    - ''
+    - '  &#7B8496[ &#F0F6FC&l当前状态 &#7B8496]'
+    - '  &#3FB950✔ &#B9C0CC拥有状态: &#55E690已解锁'
+    - '  &#7B8496&m━━━━━━━━━━━━━━━━'
+    - '  &#58A6FF&l▶ &#5EE7DF点击立即使用该颜色'
+  Locked:
+    - '  &#7B8496&m━━━━━━━━━━━━━━━━'
+    - '  &#CCCCCC解锁后永久收录至颜色仓库'
+    - ''
+    - '  &#7B8496[ &#F0F6FC&l颜色信息 &#7B8496]'
+    - '  &#F2CC60✦ &#B9C0CC色彩类型: &#F0F6FC%color_type%'
+    - '  &#58A6FF♦ &#B9C0CC适用位置: &#F0F6FC%scope_name%'
+    - ''
+    - '  &#7B8496[ &#F0F6FC&l交易详情 &#7B8496]'
+    - '  &#F85149➖ &#B9C0CC解锁价格: &#FFD166%price% &#F2CC60✦ 星辰'
+    - '  &#F85149✘ &#B9C0CC拥有状态: &#FF6B6B未解锁'
+    - '  &#7B8496&m━━━━━━━━━━━━━━━━'
+    - '  &#58A6FF&l▶ &#5EE7DF点击消耗星辰永久解锁'
+
+Fill:
+  Material: BLACK_STAINED_GLASS_PANE
+  Name: ' '
+
+# ========================================== #
+#               Menu Buttons                 #
+# ========================================== #
+
+Buttons:
+  Info:
+    Material: BOOK
+    Name: '&#58A6FF&l✦ %scope_name%%view_name%指南 ✦'
+    Lore:
+      - '  &#7B8496&m━━━━━━━━━━━━━━━━'
+      - '  &#CCCCCC挑选喜欢的配色，打造专属聊天风格'
+      - ''
+      - '  &#7B8496[ &#F0F6FC&l当前浏览 &#7B8496]'
+      - '  &#58A6FF♦ &#B9C0CC菜单类型: &#F0F6FC%scope_name% · %view_name%'
+      - '  &#F2CC60✦ &#B9C0CC当前页数: &#FFD166%page% &#7B8496/ &#F0F6FC%pages%'
+      - ''
+      - '  &#7B8496[ &#F0F6FC&l价格说明 &#7B8496]'
+      - '  &#F2CC60✦ &#B9C0CC普通单色: &#F0F6FC%price_legacy% &#F2CC60✦ 星辰'
+      - '  &#58A6FF♦ &#B9C0CCRGB 单色: &#F0F6FC%price_rgb% &#F2CC60✦ 星辰'
+      - '  &#A371F7✦ &#B9C0CC多色渐变: &#F0F6FC%price_gradient% &#F2CC60✦ 星辰'
+      - '  &#F778BA✦ &#B9C0CC彩色系列: &#F0F6FC%price_rainbow% &#F2CC60✦ 星辰'
+      - '  &#7B8496&m━━━━━━━━━━━━━━━━'
+      - '  &#58A6FF&l▶ &#5EE7DF选择下方颜色即可购买或使用'
+  
+  Off:
+    Material: BARRIER
+    Name: '&#FF6B6B&l[ ✕ ] 脱下颜色'
+    Lore:
+      - ''
+      - ' &#B9C0CC点击取消佩戴当前%scope_name%'
+
+  Reset:
+    Material: PAPER
+    Name: '&#FFD166&l[ ⟲ ] 重置默认'
+    Lore:
+      - ''
+      - ' &#B9C0CC点击将%scope_name%恢复为默认值'
+      - ' &#7B8496完成后将关闭当前菜单并发送提示'
+    Feedback:
+      Title: '&#55E690&l重置成功'
+      Subtitle: '&#F0F6FC%scope_name%已恢复为默认值'
+      Tell:
+        - '&#55E690✔ &#F0F6FC已将%scope_name%恢复为默认值。'
+      Fade-In-Ticks: 10
+      Stay-Ticks: 40
+      Fade-Out-Ticks: 10
+
+  Back:
+    Material: DARK_OAK_DOOR
+    Name: '&#58A6FF&l[ ↩ ] 返回主菜单'
+    Lore:
+      - ''
+      - ' &#B9C0CC点击返回服务器主菜单'
+    # 以控制台身份执行，不要在指令前添加 /；支持 %player_name% 和 %player%
+    Console-Commands:
+      - 'trmenu open 菜单 %player_name%'
+
+  Previous:
+    Material: ARROW
+    Name: '&#FFD166&l« 上一页'
+    Lore:
+      - ' &#7B8496(%page%/%pages%)'
+
+  Next:
+    Material: ARROW
+    Name: '&#FFD166&l下一页 »'
+    Lore:
+      - ' &#7B8496(%page%/%pages%)'

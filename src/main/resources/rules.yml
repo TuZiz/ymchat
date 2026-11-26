@@ -5,7 +5,7 @@ Anti-Spam:
   Cooldown-Millis: 1500
   Max-Length: 120
   Duplicate-Window-Millis: 30000
-  Block-Duplicate: false
+  Block-Duplicate: true
 
 # 文本过滤：block 会拦截消息，replace 会替换匹配内容。
 Filter:

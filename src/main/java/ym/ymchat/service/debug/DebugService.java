@@ -33,6 +33,10 @@ public final class DebugService {
         }
     }
 
+    public void clearRuntime(UUID playerId) {
+        debugPlayers.remove(playerId);
+    }
+
     public void traceChat(
         Player sender,
         ChatChannel channel,

@@ -2,6 +2,9 @@ package ym.ymchat.service.megaphone;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -31,7 +34,7 @@ public final class MegaphoneBalanceStore {
         this(
             new LocalBackend(plugin),
             new CrossServerBackend(crossServerChatService),
-            task -> Bukkit.getScheduler().runTaskAsynchronously(plugin, task),
+            task -> plugin.getPlatformBridge().runAsync(task),
             plugin.getLogger()
         );
     }
@@ -304,7 +307,16 @@ public final class MegaphoneBalanceStore {
                 yaml.set(path + ".Amount", entry.getValue().amount());
             }
             try {
-                yaml.save(file);
+                File temporary = new File(file.getPath() + ".tmp");
+                yaml.save(temporary);
+                if (file.isFile()) {
+                    Files.copy(file.toPath(), new File(file.getPath() + ".bak").toPath(), StandardCopyOption.REPLACE_EXISTING);
+                }
+                try {
+                    Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException ignored) {
+                    Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                }
             } catch (IOException exception) {
                 plugin.getLogger().warning("Failed to save megaphone data: " + exception.getMessage());
             }

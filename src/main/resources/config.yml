@@ -100,5 +100,5 @@ Mentions:
   Allow-Everyone: true
   Everyone-Permission: 'ymchat.mention.everyone'
   Everyone-Token: 'all'
-  # 直接输入在线玩家真实名字时，也按 @ 提及处理；只会高亮和提醒，不会改写聊天内容。
+  # 直接输入在线玩家真实名字时，自动补上 Prefix，并按提及进行高亮和提醒。
   Match-Plain-Names: true

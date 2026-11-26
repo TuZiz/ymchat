@@ -15,11 +15,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitTask;
 import ym.ymchat.YmChatPlugin;
 import ym.ymchat.config.chat.ChatChannel;
 import ym.ymchat.config.crossserver.CrossServerSettings;
@@ -31,18 +28,20 @@ import ym.ymchat.service.color.ColorScope;
 import ym.ymchat.service.color.PlayerColorPreference;
 import ym.ymchat.service.showcase.ShowcaseStoredSnapshot;
 import ym.ymchat.service.text.RichText;
+import ym.ymchat.service.text.ComponentTextCodec;
+import ym.ymchat.service.platform.PlatformBridge.TaskHandle;
 public final class CrossServerChatService implements AutoCloseable {
 
-    private static final GsonComponentSerializer GSON = GsonComponentSerializer.gson();
-    private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
     private static final int BACKFILL_BATCH_SIZE = 200;
     static final String POSTGRES_DRIVER = "org.postgresql.Driver";
 
     private final YmChatPlugin plugin;
-    private HikariDataSource dataSource;
-    private BukkitTask pollTask;
-    private BukkitTask backfillTask;
-    private CrossServerSettings settings = CrossServerSettings.defaults();
+    private volatile HikariDataSource dataSource;
+    private TaskHandle pollTask;
+    private TaskHandle backfillTask;
+    private volatile CrossServerSettings settings = CrossServerSettings.defaults();
+    private volatile boolean ready;
+    private long reloadGeneration;
     private long lastSeenId;
     private Instant lastCleanupAt = Instant.EPOCH;
     private boolean warnedWorldChannel;
@@ -51,36 +50,66 @@ public final class CrossServerChatService implements AutoCloseable {
         this.plugin = plugin;
     }
 
-    public synchronized void reload(CrossServerSettings newSettings) {
-        close();
-        settings = newSettings == null ? CrossServerSettings.defaults() : newSettings;
+    public void reload(CrossServerSettings newSettings) {
+        CrossServerSettings target = newSettings == null ? CrossServerSettings.defaults() : newSettings;
+        long generation;
+        synchronized (this) {
+            closeInternal();
+            generation = ++reloadGeneration;
+            settings = target;
+            ready = false;
+        }
         warnedWorldChannel = false;
 
-        if (!settings.enabled()) {
+        if (!target.enabled()) {
             plugin.getLogger().info("YmChat cross-server sync is disabled.");
             return;
         }
-        if (!settings.isConfigured()) {
+        if (!target.isConfigured()) {
             plugin.getLogger().warning("YmChat cross-server sync is enabled but not fully configured.");
             return;
         }
 
+        plugin.getLogger().info("YmChat cross-server sync is initializing in the background.");
+        plugin.getPlatformBridge().runAsync(() -> initialize(generation, target));
+    }
+
+    private void initialize(long generation, CrossServerSettings target) {
+        HikariDataSource candidate = null;
         try {
-            dataSource = createDataSource(settings.database());
-            initializeSchema();
-            bootstrapCursor();
-            startPolling();
-            startPlainTextBackfill();
-            plugin.getLogger().info("YmChat cross-server sync enabled for server " + settings.serverId()
-                + " using " + settings.database().qualifiedTableName() + ".");
-        } catch (SQLException exception) {
+            candidate = createDataSource(target.database());
+            initializeSchema(candidate, target);
+            long cursor = bootstrapCursor(candidate, target);
+            synchronized (this) {
+                if (generation != reloadGeneration) {
+                    candidate.close();
+                    return;
+                }
+                dataSource = candidate;
+                lastSeenId = cursor;
+                ready = true;
+                startPolling();
+                startPlainTextBackfill();
+            }
+            plugin.getLogger().info("YmChat cross-server sync enabled for server " + target.serverId()
+                + " using " + target.database().qualifiedTableName() + ".");
+            plugin.getPlatformBridge().runGlobal(() -> plugin.onCrossServerAvailabilityChanged(true));
+        } catch (RuntimeException | SQLException exception) {
             plugin.getLogger().severe("Failed to initialize cross-server chat sync: " + exception.getMessage());
-            close();
+            if (candidate != null) {
+                candidate.close();
+            }
+            synchronized (this) {
+                if (generation == reloadGeneration) {
+                    dataSource = null;
+                    ready = false;
+                }
+            }
         }
     }
 
     public boolean isEnabled() {
-        return dataSource != null;
+        return ready && dataSource != null;
     }
 
     public String describeStatus() {
@@ -88,7 +117,7 @@ public final class CrossServerChatService implements AutoCloseable {
             return "disabled";
         }
         if (!isEnabled()) {
-            return "misconfigured";
+            return settings.isConfigured() ? "initializing" : "misconfigured";
         }
         return "postgresql:" + settings.serverId();
     }
@@ -113,10 +142,10 @@ public final class CrossServerChatService implements AutoCloseable {
         String serverName = settings.serverName();
         String table = settings.database().qualifiedTableName();
         MentionService.MentionResult safeMentionResult = mentionResult == null ? MentionService.MentionResult.none() : mentionResult;
-        String payload = GSON.serialize(component);
-        String plainText = toPlainText(component);
+        String payload = ComponentTextCodec.toJson(component);
+        String plainText = ComponentTextCodec.toPlainText(component);
         String mentioned = String.join(",", safeMentionResult.mentionedNames());
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.getPlatformBridge().runAsync(() -> {
             HikariDataSource activeDataSource = dataSource;
             if (activeDataSource == null) {
                 return;
@@ -161,10 +190,15 @@ public final class CrossServerChatService implements AutoCloseable {
         if (!isEnabled() || snapshot == null) {
             return;
         }
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            try (Connection connection = dataSource.getConnection();
+        HikariDataSource activeDataSource = dataSource;
+        String table = snapshotTableName();
+        if (activeDataSource == null) {
+            return;
+        }
+        plugin.getPlatformBridge().runAsync(() -> {
+            try (Connection connection = activeDataSource.getConnection();
                  PreparedStatement statement = connection.prepareStatement(
-                     "INSERT INTO " + snapshotTableName()
+                     "INSERT INTO " + table
                          + " (snapshot_id, snapshot_type, server_id, server_name, sender_uuid, sender_name, payload_json, created_at) "
                          + "VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
                          + "ON CONFLICT (snapshot_id) DO UPDATE SET "
@@ -383,12 +417,12 @@ public final class CrossServerChatService implements AutoCloseable {
         return hikari;
     }
 
-    private void initializeSchema() throws SQLException {
-        String table = settings.database().qualifiedTableName();
-        String snapshotTable = snapshotTableName();
-        String playerColorTable = playerColorTableName();
-        String megaphoneTable = megaphoneBalanceTableName();
-        try (Connection connection = dataSource.getConnection();
+    private void initializeSchema(HikariDataSource source, CrossServerSettings target) throws SQLException {
+        String table = target.database().qualifiedTableName();
+        String snapshotTable = table + "_snapshots";
+        String playerColorTable = playerColorTableName(table);
+        String megaphoneTable = megaphoneBalanceTableName(table);
+        try (Connection connection = source.getConnection();
              Statement statement = connection.createStatement()) {
             statement.executeUpdate(
                 "CREATE TABLE IF NOT EXISTS " + table + " ("
@@ -452,24 +486,25 @@ public final class CrossServerChatService implements AutoCloseable {
         }
     }
 
-    private void bootstrapCursor() throws SQLException {
-        try (Connection connection = dataSource.getConnection();
+    private long bootstrapCursor(HikariDataSource source, CrossServerSettings target) throws SQLException {
+        try (Connection connection = source.getConnection();
              PreparedStatement statement = connection.prepareStatement(
-                 "SELECT COALESCE(MAX(id), 0) FROM " + settings.database().qualifiedTableName());
+                 "SELECT COALESCE(MAX(id), 0) FROM " + target.database().qualifiedTableName());
              ResultSet resultSet = statement.executeQuery()) {
             if (resultSet.next()) {
-                lastSeenId = resultSet.getLong(1);
+                return resultSet.getLong(1);
             }
         }
+        return 0L;
     }
 
     private void startPolling() {
         long period = Math.max(20L, settings.pollIntervalTicks());
-        pollTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::pollSafely, period, period);
+        pollTask = plugin.getPlatformBridge().runAsyncRepeating(this::pollSafely, period, period);
     }
 
     private void startPlainTextBackfill() {
-        backfillTask = Bukkit.getScheduler().runTaskAsynchronously(plugin, this::backfillPlainTextSafely);
+        backfillTask = plugin.getPlatformBridge().runAsync(this::backfillPlainTextSafely);
     }
 
     private void pollSafely() {
@@ -479,8 +514,10 @@ public final class CrossServerChatService implements AutoCloseable {
         try {
             pollMessages();
             cleanupIfNeeded();
-        } catch (SQLException exception) {
-            plugin.getLogger().warning("Failed to poll cross-server chat messages: " + exception.getMessage());
+        } catch (SQLException | IllegalStateException exception) {
+            if (isEnabled()) {
+                plugin.getLogger().warning("Failed to poll cross-server chat messages: " + exception.getMessage());
+            }
         }
     }
 
@@ -491,7 +528,7 @@ public final class CrossServerChatService implements AutoCloseable {
 
         try (Connection connection = dataSource.getConnection();
              PreparedStatement statement = connection.prepareStatement(
-                 "SELECT id, server_id, server_name, channel_id, sender_name, component_json, mentioned_names, everyone_mentioned "
+                     "SELECT id, server_id, server_name, channel_id, sender_name, component_json, plain_text, mentioned_names, everyone_mentioned "
                      + "FROM " + table + " WHERE id > ? AND server_id <> ? ORDER BY id ASC LIMIT ?")) {
             statement.setLong(1, lastSeenId);
             statement.setString(2, settings.serverId());
@@ -508,6 +545,7 @@ public final class CrossServerChatService implements AutoCloseable {
                         resultSet.getString("channel_id"),
                         resultSet.getString("sender_name"),
                         resultSet.getString("component_json"),
+                        resultSet.getString("plain_text"),
                         parseMentionedNames(resultSet.getString("mentioned_names")),
                         resultSet.getBoolean("everyone_mentioned")
                     ));
@@ -555,7 +593,7 @@ public final class CrossServerChatService implements AutoCloseable {
         }
 
         Component component = CrossServerMessageHighlighter.apply(
-            GSON.deserialize(message.componentJson()),
+            Component.text(message.plainText()),
             message.channelId(),
             plugin.getPublicChatHighlightService(),
             plugin.getChatConfig().publicChatHighlightSettings()
@@ -672,7 +710,7 @@ public final class CrossServerChatService implements AutoCloseable {
                 while (resultSet.next()) {
                     rows.add(new BackfillRow(
                         resultSet.getLong("id"),
-                        toPlainText(resultSet.getString("component_json"))
+                        ComponentTextCodec.toPlainText(resultSet.getString("component_json"))
                     ));
                 }
             }
@@ -759,21 +797,14 @@ public final class CrossServerChatService implements AutoCloseable {
     }
 
     static String toPlainText(String componentJson) {
-        if (componentJson == null || componentJson.isBlank()) {
-            return "";
-        }
-        try {
-            return toPlainText(GSON.deserialize(componentJson));
-        } catch (RuntimeException exception) {
-            return normalizePlainText(componentJson);
-        }
+        return ComponentTextCodec.toPlainText(componentJson);
     }
 
     static String toPlainText(Component component) {
         if (component == null) {
             return "";
         }
-        return normalizePlainText(PLAIN.serialize(component));
+        return ComponentTextCodec.toPlainText(component);
     }
 
     static String escapeLikePattern(String input) {
@@ -963,6 +994,12 @@ public final class CrossServerChatService implements AutoCloseable {
 
     @Override
     public synchronized void close() {
+        ++reloadGeneration;
+        ready = false;
+        closeInternal();
+    }
+
+    private void closeInternal() {
         if (pollTask != null) {
             pollTask.cancel();
             pollTask = null;
@@ -1043,6 +1080,7 @@ public final class CrossServerChatService implements AutoCloseable {
         String channelId,
         String senderName,
         String componentJson,
+        String plainText,
         List<String> mentionedNames,
         boolean everyoneMentioned
     ) {
